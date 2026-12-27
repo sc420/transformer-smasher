@@ -79,7 +79,7 @@ Note: Real models stack 16 to 126+ layers and include details like RoPE and KV c
 
 | Folder    | Role                 | Details                                                               |
 | :-------- | :------------------- | :-------------------------------------------------------------------- |
-| `specs/`  | Design docs          | Ideas, architecture notes, and UI specs.                              |
+| `docs/`   | Design docs          | Side project ideas and coding decisions.                              |
 | `python/` | Build time (offline) | Patch model with control knobs, export to `.onnx`, quantize to 4-bit. |
 | `web/`    | Run time (browser)   | Static app that runs `.onnx` on WebGPU with live UI controls.         |
 
@@ -92,7 +92,7 @@ Note: Real models stack 16 to 126+ layers and include details like RoPE and KV c
 ## Open questions
 
 - **Model choices:** Pick a smart desktop default (e.g. Llama 3.2 3B or Qwen2.5 3B in 4-bit) plus a smaller mobile-safe model (~0.5B to 1B) that will not crash iPhone or iPad Safari.
-- **Destroying capabilities:** Pick the highest-fun knobs without over-engineering (layer mute/scale/invert, sever residual wire, channel choke, bit-crush, noise, vocab downgrade, EOS ban, char/byte ban). Decide if layer reordering is worth the extra complexity.
-- **UI interaction:** Find the fastest way for any user to break things (one-click presets vs. per-layer sliders), and decide whether output re-runs automatically or on-click.
+- **Smash capabilities:** Pick the highest-fun knobs without over-engineering (layer mute/scale/invert, sever residual wire, channel choke, bit-crush, noise, vocab downgrade, EOS ban, char/byte ban). Decide if layer reordering is worth the extra complexity.
+- **UI interaction:** Find the fastest way for any user to smash things (one-click presets vs. per-layer sliders), and decide whether output re-runs automatically or on-click.
 - **Tech stack:** Pick Python export tooling and the frontend framework (Svelte 5 + Vite vs. Vanilla TS + Vite).
 - **Model hosting:** Choose between Hugging Face Hub (free public hosting, native CORS) and Cloudflare R2.
