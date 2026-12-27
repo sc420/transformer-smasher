@@ -6,11 +6,11 @@ import sys
 import tempfile
 from pathlib import Path
 
-from transformer_destroyer.internal.constants import SMASH_LAYER
-from transformer_destroyer.internal.copy_web import copy_to_web
-from transformer_destroyer.internal.download import ensure_model
-from transformer_destroyer.internal.onnx_patch import insert_attn_scale
-from transformer_destroyer.internal.paths import (
+from transformer_smasher.internal.constants import SMASH_LAYER
+from transformer_smasher.internal.copy_web import copy_to_web
+from transformer_smasher.internal.download import ensure_model
+from transformer_smasher.internal.onnx_patch import insert_attn_scale
+from transformer_smasher.internal.paths import (
     BASE_DIR,
     PATCHED_DIR,
     PATCHED_ONNX_DIR,

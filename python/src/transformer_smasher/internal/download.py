@@ -4,8 +4,8 @@ from pathlib import Path
 
 from huggingface_hub import snapshot_download
 
-from transformer_destroyer.internal.constants import MODEL_ID
-from transformer_destroyer.internal.paths import BASE_DIR
+from transformer_smasher.internal.constants import MODEL_ID
+from transformer_smasher.internal.paths import BASE_DIR
 
 
 def ensure_model(local_dir: Path = BASE_DIR) -> Path:

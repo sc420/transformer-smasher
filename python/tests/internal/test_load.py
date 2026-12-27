@@ -1,7 +1,7 @@
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from transformer_destroyer.internal.load import load_tokenizer
+from transformer_smasher.internal.load import load_tokenizer
 
 
 def test_load_tokenizer_sets_pad_token() -> None:
@@ -9,9 +9,9 @@ def test_load_tokenizer_sets_pad_token() -> None:
     tokenizer.pad_token_id = None
     tokenizer.eos_token = "</s>"
     with (
-        patch("transformer_destroyer.internal.load.ensure_model"),
+        patch("transformer_smasher.internal.load.ensure_model"),
         patch(
-            "transformer_destroyer.internal.load.AutoTokenizer.from_pretrained",
+            "transformer_smasher.internal.load.AutoTokenizer.from_pretrained",
             return_value=tokenizer,
         ),
     ):

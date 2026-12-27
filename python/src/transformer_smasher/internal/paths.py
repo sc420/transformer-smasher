@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Final
 
-from transformer_destroyer.internal.constants import MODEL_DIR_NAME
+from transformer_smasher.internal.constants import MODEL_DIR_NAME
 
 REPO_ROOT: Final[Path] = Path(__file__).resolve().parents[4]
 BASE_DIR: Final[Path] = REPO_ROOT / "models" / "base" / MODEL_DIR_NAME

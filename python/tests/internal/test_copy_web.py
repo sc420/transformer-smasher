@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from transformer_destroyer.internal.copy_web import copy_to_web
+from transformer_smasher.internal.copy_web import copy_to_web
 
 
 def test_copy_to_web_copies_tree(tmp_path: Path) -> None:

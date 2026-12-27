@@ -1,5 +1,5 @@
 [project]
-name = "transformer-destroyer"
+name = "transformer-smasher"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
@@ -13,8 +13,8 @@ dependencies = [
 ]
 
 [project.scripts]
-smash = "transformer_destroyer.smash:main"
-export-onnx = "transformer_destroyer.export_onnx:main"
+smash = "transformer_smasher.smash:main"
+export-onnx = "transformer_smasher.export_onnx:main"
 
 [dependency-groups]
 dev = [
@@ -28,7 +28,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/transformer_destroyer"]
+packages = ["src/transformer_smasher"]
 
 [tool.uv]
 package = true

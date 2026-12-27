@@ -8,7 +8,7 @@ if (!app) {
 }
 
 app.innerHTML = `
-  <h1>Transformer destroyer prototype</h1>
+  <h1>Transformer smasher prototype</h1>
   <p>Each run stops after 64 new tokens.</p>
   <p id="status">Starting...</p>
   <label for="preset">Baseline question</label>

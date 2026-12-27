@@ -1,4 +1,4 @@
-# Transformer destroyer
+# Transformer smasher
 
 Smash a real LLM in the browser. Product notes live in `docs/`.
 

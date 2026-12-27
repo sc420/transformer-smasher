@@ -5,7 +5,7 @@ from pathlib import Path
 import onnx
 from onnx import TensorProto, helper
 
-from transformer_destroyer.internal.constants import SMASH_LAYER
+from transformer_smasher.internal.constants import SMASH_LAYER
 
 ATTN_SCALE_INPUT: str = "attn_scale"
 

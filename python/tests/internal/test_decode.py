@@ -2,8 +2,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from transformer_destroyer.internal.decode import encode_prompt
-from transformer_destroyer.internal.load import load_tokenizer
+from transformer_smasher.internal.decode import encode_prompt
+from transformer_smasher.internal.load import load_tokenizer
 
 
 def test_encode_prompt_uses_instruct_markers() -> None:

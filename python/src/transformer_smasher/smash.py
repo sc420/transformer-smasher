@@ -1,16 +1,16 @@
 """Smash gate: print healthy ONNX answers, then mute one layer and reprint."""
 
-from transformer_destroyer.internal.constants import (
+from transformer_smasher.internal.constants import (
     HEALTHY_ATTN_SCALE,
     SMASH_ATTN_SCALE,
     SMASH_LAYER,
 )
-from transformer_destroyer.internal.load import load_tokenizer
-from transformer_destroyer.internal.onnx_decode import (
+from transformer_smasher.internal.load import load_tokenizer
+from transformer_smasher.internal.onnx_decode import (
     greedy_onnx_answer,
     load_patched_session,
 )
-from transformer_destroyer.internal.prompts import BASELINE_PROMPTS, SMASH_PROMPT
+from transformer_smasher.internal.prompts import BASELINE_PROMPTS, SMASH_PROMPT
 
 
 def main() -> None:

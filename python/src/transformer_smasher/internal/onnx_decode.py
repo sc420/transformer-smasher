@@ -9,9 +9,9 @@ import numpy.typing as npt
 import onnxruntime as ort  # type: ignore[import-untyped]
 from transformers import PreTrainedTokenizerBase
 
-from transformer_destroyer.internal.constants import EOS_IDS, HEAD_DIM, MAX_NEW_TOKENS
-from transformer_destroyer.internal.decode import encode_prompt
-from transformer_destroyer.internal.paths import PATCHED_ONNX_DIR
+from transformer_smasher.internal.constants import EOS_IDS, HEAD_DIM, MAX_NEW_TOKENS
+from transformer_smasher.internal.decode import encode_prompt
+from transformer_smasher.internal.paths import PATCHED_ONNX_DIR
 
 PastCache = dict[str, npt.NDArray[np.float32]]
 

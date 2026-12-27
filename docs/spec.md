@@ -1,4 +1,4 @@
-# Spec: Transformer destroyer
+# Spec: Transformer smasher
 
 An interactive, 100% client-side WebGPU playground where users smash a real LLM's internals and watch a smart baseline answer fall apart in real time.
 

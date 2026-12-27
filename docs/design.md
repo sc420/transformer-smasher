@@ -1,4 +1,4 @@
-# Design: Transformer destroyer
+# Design: Transformer smasher
 
 Coding decisions following [spec.md](./spec.md).
 

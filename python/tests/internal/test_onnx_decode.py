@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 import torch
 
-from transformer_destroyer.internal.onnx_decode import (
+from transformer_smasher.internal.onnx_decode import (
     _argmax_last,
     _empty_past,
     _kv_layout,
@@ -80,7 +80,7 @@ def test_load_patched_session_reads_existing_files(
     (tmp_path / "model.onnx.data").write_bytes(b"data")
     fake = object()
     monkeypatch.setattr(
-        "transformer_destroyer.internal.onnx_decode.ort.InferenceSession",
+        "transformer_smasher.internal.onnx_decode.ort.InferenceSession",
         lambda _path, providers: fake,
     )
     assert load_patched_session(tmp_path) is fake
@@ -136,7 +136,7 @@ def test_greedy_onnx_answer_stops_on_eos_and_feeds_scale(
 ) -> None:
     ids = torch.tensor([[1, 2]], dtype=torch.long)
     monkeypatch.setattr(
-        "transformer_destroyer.internal.onnx_decode.encode_prompt",
+        "transformer_smasher.internal.onnx_decode.encode_prompt",
         lambda _tokenizer, _prompt: {"input_ids": ids},
     )
     tokenizer = MagicMock()
@@ -158,7 +158,7 @@ def test_greedy_onnx_answer_stops_at_max_new_tokens(
 ) -> None:
     ids = torch.tensor([[1, 2]], dtype=torch.long)
     monkeypatch.setattr(
-        "transformer_destroyer.internal.onnx_decode.encode_prompt",
+        "transformer_smasher.internal.onnx_decode.encode_prompt",
         lambda _tokenizer, _prompt: {"input_ids": ids},
     )
     tokenizer = MagicMock()

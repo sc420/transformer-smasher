@@ -1,4 +1,4 @@
-from transformer_destroyer.internal.paths import (
+from transformer_smasher.internal.paths import (
     BASE_DIR,
     PATCHED_DIR,
     PATCHED_ONNX_DIR,
