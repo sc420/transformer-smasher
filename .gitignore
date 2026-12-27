@@ -1,0 +1,17 @@
+# Models
+/models/base/
+/models/patched/
+
+# Python
+/python/.coverage
+/python/.mypy_cache/
+/python/.pytest_cache/
+/python/.ruff_cache/
+/python/.venv/
+/python/**/*.egg-info/
+/python/**/__pycache__/
+
+# Web
+/web/dist/
+/web/node_modules/
+/web/public/models/

@@ -1,0 +1,19 @@
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+from transformer_destroyer.internal.load import load_tokenizer
+
+
+def test_load_tokenizer_sets_pad_token() -> None:
+    tokenizer = MagicMock()
+    tokenizer.pad_token_id = None
+    tokenizer.eos_token = "</s>"
+    with (
+        patch("transformer_destroyer.internal.load.ensure_model"),
+        patch(
+            "transformer_destroyer.internal.load.AutoTokenizer.from_pretrained",
+            return_value=tokenizer,
+        ),
+    ):
+        loaded = load_tokenizer(Path("missing"))
+    assert loaded.pad_token == "</s>"

@@ -1,0 +1,117 @@
+"""Greedy decode for the patched ONNX model."""
+
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any, Protocol
+
+import numpy as np
+import numpy.typing as npt
+import onnxruntime as ort  # type: ignore[import-untyped]
+from transformers import PreTrainedTokenizerBase
+
+from transformer_destroyer.internal.constants import EOS_IDS, HEAD_DIM, MAX_NEW_TOKENS
+from transformer_destroyer.internal.decode import encode_prompt
+from transformer_destroyer.internal.paths import PATCHED_ONNX_DIR
+
+PastCache = dict[str, npt.NDArray[np.float32]]
+
+
+class OnnxSession(Protocol):
+    """Minimal session surface used by greedy decode."""
+
+    def get_inputs(self) -> Sequence[Any]:
+        """Return graph inputs in session order."""
+
+    def get_outputs(self) -> Sequence[Any]:
+        """Return graph outputs in session order."""
+
+    def run(
+        self, output_names: Sequence[str] | None, feeds: Mapping[str, Any]
+    ) -> Sequence[Any]:
+        """Run one forward pass."""
+
+
+def load_patched_session(model_dir: Path = PATCHED_ONNX_DIR) -> ort.InferenceSession:
+    """Load the patched WebGPU ONNX that export-onnx writes."""
+    model_path = model_dir / "model.onnx"
+    data_path = model_dir / "model.onnx.data"
+    if not model_path.exists() or not data_path.exists():
+        raise FileNotFoundError(
+            f"Patched ONNX is missing in {model_dir}. Run uv run export-onnx first."
+        )
+    return ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
+
+
+def greedy_onnx_answer(
+    session: OnnxSession,
+    tokenizer: PreTrainedTokenizerBase,
+    prompt: str,
+    attn_scale: float,
+    max_new_tokens: int = MAX_NEW_TOKENS,
+) -> str:
+    """Generate a greedy answer from the patched ONNX and return only the new text."""
+    encoded = encode_prompt(tokenizer, prompt)
+    ids = encoded["input_ids"].detach().cpu().numpy().astype(np.int64)
+    num_layers, num_kv_heads = _kv_layout(session)
+    past = _empty_past(num_layers, num_kv_heads)
+    generated: list[int] = []
+    output_names = [item.name for item in session.get_outputs()]
+
+    for _ in range(max_new_tokens):
+        past_len = int(past["past_key_values.0.key"].shape[2])
+        total = past_len + int(ids.shape[1])
+        feeds: dict[str, Any] = {
+            "input_ids": ids,
+            "attention_mask": np.ones((1, total), dtype=np.int64),
+            "attn_scale": np.array(attn_scale, dtype=np.float32),
+            **past,
+        }
+        named = dict(zip(output_names, session.run(output_names, feeds), strict=True))
+        next_id = _argmax_last(named["logits"])
+        past = _present_to_past(named, num_layers)
+        if next_id in EOS_IDS:
+            break
+        generated.append(next_id)
+        ids = np.array([[next_id]], dtype=np.int64)
+
+    text = tokenizer.decode(generated, skip_special_tokens=True)
+    return str(text).strip()
+
+
+def _kv_layout(session: OnnxSession) -> tuple[int, int]:
+    keys = [
+        item
+        for item in session.get_inputs()
+        if item.name.startswith("past_key_values.") and item.name.endswith(".key")
+    ]
+    if not keys:
+        raise RuntimeError("ONNX is missing past_key_values inputs.")
+    heads = keys[0].shape[1]
+    if not isinstance(heads, int):
+        raise TypeError("ONNX past_key_values heads are not a fixed size.")
+    return len(keys), heads
+
+
+def _empty_past(num_layers: int, num_kv_heads: int) -> PastCache:
+    empty = np.zeros((1, num_kv_heads, 0, HEAD_DIM), dtype=np.float32)
+    past: PastCache = {}
+    for layer in range(num_layers):
+        past[f"past_key_values.{layer}.key"] = empty
+        past[f"past_key_values.{layer}.value"] = empty
+    return past
+
+
+def _present_to_past(outputs: dict[str, Any], num_layers: int) -> PastCache:
+    past: PastCache = {}
+    for layer in range(num_layers):
+        past[f"past_key_values.{layer}.key"] = np.asarray(
+            outputs[f"present.{layer}.key"], dtype=np.float32
+        )
+        past[f"past_key_values.{layer}.value"] = np.asarray(
+            outputs[f"present.{layer}.value"], dtype=np.float32
+        )
+    return past
+
+
+def _argmax_last(logits: npt.NDArray[np.floating[Any]]) -> int:
+    return int(np.argmax(logits[0, -1]))

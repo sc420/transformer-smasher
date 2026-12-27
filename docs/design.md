@@ -8,11 +8,11 @@ Prototype first. UI later.
 
 Do not jump into building the entire solution. A prototype is the urgent need to verify if the side project is worth doing and see if there are some technical difficulties.
 
-| Step            | Pass condition                                                                                                                         |
-| :-------------- | :------------------------------------------------------------------------------------------------------------------------------------- |
-| Healthy brain   | Llama 3.2 1B Instruct answers the [`spec.md`](spec.md) baseline table. Always pick the top next token, so a rerun gives the same text. |
-| Smash in Python | One button sets `attn_scale` of one chosen layer to `0`. The printed answer changes.                                                   |
-| Smash in web    | Desktop Chrome or Edge loads that ONNX and the same button changes the answer.                                                         |
+| Step            | Pass condition                                                                                                   |
+| :-------------- | :--------------------------------------------------------------------------------------------------------------- |
+| Healthy brain   | The patched ONNX prints answers for the [`spec.md`](spec.md) baseline questions. Always pick the top next token. |
+| Smash in Python | The same ONNX sets `attn_scale` of one chosen layer to `0`. The printed answer changes.                          |
+| Smash in web    | Desktop Chrome or Edge loads that ONNX and the same button changes the answer.                                   |
 
 ## Model
 
@@ -55,5 +55,12 @@ Prototype uses `attn_scale` only. Mute means that layer's attention adds nothing
 ### Runtime details
 
 - **Use `onnxruntime-web` instead of `Transformers.js`.** Transformers.js is a chat helper. It hides the layer internals this toy needs to smash. `onnxruntime-web` runs the patched model file directly.
+- **Python smash loads that same patched ONNX.** Healthy and smash both run the exported file, so it tests if the exported file works.
 - **Keep the KV cache on GPU.** The model stores previous tokens in a cache so it does not reread the whole prompt every step. Copying that cache out to JavaScript on every token makes generation slow. Leave it on the GPU.
 - **Load the ONNX file from a local path.** The prototype only needs to prove the smash. Browser caching of a Hugging Face download can wait. Hugging Face often tells the browser not to keep the file, so a later public page would otherwise re-download ~1 GB on every visit.
+
+## Coding
+
+- Follow the tool docs and starter defaults. Custom code needs a reason.
+- Keep the tree small. No extra folders, configs, or comments that the code already shows.
+- Commands and paths must run on Mac, Linux, and Windows without OS-specific steps.
