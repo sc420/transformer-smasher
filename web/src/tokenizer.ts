@@ -1,6 +1,7 @@
 import { Tokenizer } from "@huggingface/tokenizers";
+import { MODEL_DIRS } from "./model_source";
 
-const MODEL_DIR = "/models/Llama-3.2-1B-Instruct/huggingface";
+const MODEL_DIR = MODEL_DIRS.tokenizerDir;
 
 export type ChatTokenizer = {
   encodePrompt: (prompt: string) => number[];

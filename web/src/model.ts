@@ -1,7 +1,8 @@
 import * as ort from "onnxruntime-web/webgpu";
+import { MODEL_DIRS } from "./model_source";
 import type { ChatTokenizer } from "./tokenizer";
 
-const MODEL_DIR = "/models/Llama-3.2-1B-Instruct/onnxruntime-genai";
+const MODEL_DIR = MODEL_DIRS.onnxDir;
 const NUM_LAYERS = 16;
 const NUM_KV_HEADS = 8;
 const HEAD_DIM = 64;

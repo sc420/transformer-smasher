@@ -2,8 +2,23 @@
 
 ## Prerequisites
 
-- `web/public/models/` from `uv run export-onnx` in `python/`
-- Desktop Chrome or Edge with WebGPU.
+- Desktop Chrome or Edge with WebGPU
+- Local override needs `web/public/models/` from `uv run export-onnx`
+
+## Model source
+
+Default load is Hugging Face. No env file needed.
+
+| `VITE_MODEL_SOURCE` | Loads from                                        |
+| :------------------ | :------------------------------------------------ |
+| unset or `hf`       | `sc420/Llama-3.2-1B-smasher-onnx` on Hugging Face |
+| `local`             | `web/public/models/`                              |
+
+To use local model, put this in `web/.env.local`:
+
+```text
+VITE_MODEL_SOURCE=local
+```
 
 ## Run
 

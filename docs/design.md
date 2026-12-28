@@ -57,7 +57,7 @@ Prototype uses `attn_scale` only. Mute means that layer's attention adds nothing
 - **Use `onnxruntime-web` instead of `Transformers.js`.** Transformers.js is a chat helper. It hides the layer internals this toy needs to smash. `onnxruntime-web` runs the patched model file directly.
 - **Python smash loads that same patched ONNX.** Healthy and smash both run the exported file, so it tests if the exported file works.
 - **Keep the KV cache on GPU.** The model stores previous tokens in a cache so it does not reread the whole prompt every step. Copying that cache out to JavaScript on every token makes generation slow. Leave it on the GPU.
-- **Load the ONNX file from a local path.** The prototype only needs to prove the smash. Browser caching of a Hugging Face download can wait. Hugging Face often tells the browser not to keep the file, so a later public page would otherwise re-download ~1 GB on every visit.
+- **Load the ONNX from Hugging Face by default.** `VITE_MODEL_SOURCE=local` reads `web/public/models/` instead. Browser caching of a Hugging Face download can wait. Hugging Face often tells the browser not to keep the file, so a later public page would otherwise re-download ~1 GB on every visit.
 
 ## Coding
 
