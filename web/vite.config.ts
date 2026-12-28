@@ -6,11 +6,13 @@ const crossOriginHeaders = {
   "Cross-Origin-Embedder-Policy": "require-corp",
 };
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  // Project Pages live at /<repo>/. Keep `/` for local `npm run dev`.
+  base: mode === "production" ? "/transformer-smasher/" : "/",
   server: {
     headers: crossOriginHeaders,
   },
   preview: {
     headers: crossOriginHeaders,
   },
-});
+}));

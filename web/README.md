@@ -28,3 +28,9 @@ npm run dev
 ```
 
 Open the local URL Vite prints.
+
+## Hosting
+
+The Pages URL is `https://sc420.github.io/transformer-smasher/`.
+
+GitHub Actions builds `web/` on each push to `main`. In the repo, set `Settings > Pages > Source` to `GitHub Actions`.

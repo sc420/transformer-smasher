@@ -1,5 +1,5 @@
 const HF_REPO = "https://huggingface.co/sc420/Llama-3.2-1B-smasher-onnx/resolve/main";
-const LOCAL_ROOT = "/models/Llama-3.2-1B-Instruct";
+const LOCAL_ROOT = `${import.meta.env.BASE_URL}models/Llama-3.2-1B-Instruct`;
 
 export type ModelDirs = {
   onnxDir: string;
