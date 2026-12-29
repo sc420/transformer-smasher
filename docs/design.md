@@ -83,7 +83,7 @@ Inspector
 | Control         | Does                                                                                                                                                                 |
 | :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Model picker    | Chooses the built-in model. First paint uses the device default. Changing model aborts any run, resets smashes to healthy, clears both outputs, next run lazy-loads. |
-| Presets         | Opens the built-in [spec](./spec.md) questions. Picking one fills the prompt, aborts any run, and clears both outputs.                                               |
+| Presets         | Opens the built-in [proposal](./proposal.md) questions. Picking one fills the prompt, aborts any run, and clears both outputs.                                       |
 | Prompt box      | Free text. Default `What does 1 + 1 equal?`. Edit aborts any run and clears both outputs.                                                                            |
 | Random smash    | Clears every smash, applies one smash from the random pool, highlights it, then runs. Button becomes **Stop** and other buttons are disabled until the run ends.     |
 | Smash           | Runs the current stack. Does not invent a new smash. Button becomes **Stop** and other buttons are disabled until the run ends.                                      |
