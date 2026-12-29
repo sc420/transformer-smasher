@@ -1,13 +1,5 @@
 # Design: Transformer smasher
 
-Coding decisions following [spec.md](./spec.md).
-
-| Doc                  | Owns                                                |
-| :------------------- | :-------------------------------------------------- |
-| [spec.md](./spec.md) | Goals, baseline questions, frozen product intent    |
-| `design.md`          | UI layout, control behavior, smash actions, runtime |
-| `.cursor/context/`   | Prototype results                                   |
-
 ## Audience paths
 
 ### Non-AI friends
