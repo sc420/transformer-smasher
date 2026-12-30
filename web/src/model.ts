@@ -1,13 +1,22 @@
 import * as ort from "onnxruntime-web/webgpu";
+import {
+  FINAL_NORM_INPUT,
+  PACKED_SMASH_INPUTS,
+  type SmashFeeds,
+} from "./model/feeds";
+import { lastTokenLogits, pickNextToken } from "./model/logits";
 import { MODEL_DIRS } from "./model_source";
 import type { ChatTokenizer } from "./tokenizer";
 
 const MODEL_DIR = MODEL_DIRS.onnxDir;
-const NUM_LAYERS = 16;
+export const NUM_LAYERS = 16;
 const NUM_KV_HEADS = 8;
 const HEAD_DIM = 64;
-const MAX_NEW_TOKENS = 64;
+const MAX_NEW_TOKENS = 256;
 const EOS_IDS = new Set([128001, 128008, 128009]);
+const NO_BANNED_TOKENS = new Set<number>();
+const HEALTHY_NTH_BEST = 1;
+export const ALL_TOKENS_BANNED = "All tokens banned";
 
 function gpuCacheOutputs(): Record<string, "cpu" | "gpu-buffer"> {
   const locations: Record<string, "cpu" | "gpu-buffer"> = { logits: "cpu" };
@@ -47,26 +56,19 @@ function presentToPast(outputs: ort.InferenceSession.OnnxValueMapType): Record<s
   return past;
 }
 
-function disposePast(past: Record<string, ort.Tensor>): void {
-  for (const tensor of Object.values(past)) {
+function disposeTensors(tensors: Record<string, ort.Tensor>): void {
+  for (const tensor of Object.values(tensors)) {
     tensor.dispose();
   }
 }
 
-function argmaxLastLogits(logits: ort.Tensor): number {
-  const vocab = logits.dims[logits.dims.length - 1];
-  const seq = logits.dims[logits.dims.length - 2];
-  const data = logits.data as Float32Array;
-  const offset = (seq - 1) * vocab;
-  let best = 0;
-  let bestValue = Number.NEGATIVE_INFINITY;
-  for (let i = 0; i < vocab; i += 1) {
-    if (data[offset + i] > bestValue) {
-      bestValue = data[offset + i];
-      best = i;
-    }
+function smashTensors(feeds: SmashFeeds): Record<string, ort.Tensor> {
+  const tensors: Record<string, ort.Tensor> = {};
+  for (const name of PACKED_SMASH_INPUTS) {
+    tensors[name] = new ort.Tensor("float32", feeds[name], [feeds[name].length]);
   }
-  return best;
+  tensors[FINAL_NORM_INPUT] = new ort.Tensor("float32", feeds.final_norm, []);
+  return tensors;
 }
 
 export class SmashModel {
@@ -88,7 +90,7 @@ export class SmashModel {
   async generate(
     tokenizer: ChatTokenizer,
     prompt: string,
-    attnScale: number,
+    smash: SmashFeeds,
     onToken: (text: string) => void,
   ): Promise<string> {
     if (!this.session) {
@@ -96,39 +98,58 @@ export class SmashModel {
     }
     const promptIds = tokenizer.encodePrompt(prompt);
     const generated: number[] = [];
+    const smashInputs = smashTensors(smash);
     let past = emptyPast();
     let ids = promptIds;
-    for (let step = 0; step < MAX_NEW_TOKENS; step += 1) {
-      const pastLen = past["past_key_values.0.key"].dims[2];
-      const total = pastLen + ids.length;
-      const feeds: Record<string, ort.Tensor> = {
-        input_ids: new ort.Tensor(
+    try {
+      for (let step = 0; step < MAX_NEW_TOKENS; step += 1) {
+        const pastLen = past["past_key_values.0.key"].dims[2];
+        const total = pastLen + ids.length;
+        const inputIds = new ort.Tensor(
           "int64",
           BigInt64Array.from(ids.map((id) => BigInt(id))),
           [1, ids.length],
-        ),
-        attention_mask: new ort.Tensor(
+        );
+        const attentionMask = new ort.Tensor(
           "int64",
           BigInt64Array.from(Array.from({ length: total }, () => 1n)),
           [1, total],
-        ),
-        attn_scale: new ort.Tensor("float32", Float32Array.from([attnScale]), []),
-        ...past,
-      };
-      const outputs = await this.session.run(feeds);
-      const nextId = argmaxLastLogits(outputs.logits);
-      outputs.logits.dispose();
-      const nextPast = presentToPast(outputs);
-      disposePast(past);
-      past = nextPast;
-      if (EOS_IDS.has(nextId)) {
-        break;
+        );
+        const outputs = await this.session.run({
+          input_ids: inputIds,
+          attention_mask: attentionMask,
+          ...smashInputs,
+          ...past,
+        });
+        inputIds.dispose();
+        attentionMask.dispose();
+        const nextId = pickNextToken(
+          lastTokenLogits({
+            data: outputs.logits.data as Float32Array,
+            dims: outputs.logits.dims,
+          }),
+          NO_BANNED_TOKENS,
+          HEALTHY_NTH_BEST,
+        );
+        outputs.logits.dispose();
+        const nextPast = presentToPast(outputs);
+        disposeTensors(past);
+        past = nextPast;
+        if (nextId === null) {
+          onToken(ALL_TOKENS_BANNED);
+          return ALL_TOKENS_BANNED;
+        }
+        if (EOS_IDS.has(nextId)) {
+          break;
+        }
+        generated.push(nextId);
+        ids = [nextId];
+        onToken(tokenizer.decode(generated));
       }
-      generated.push(nextId);
-      ids = [nextId];
-      onToken(tokenizer.decode(generated));
+      return tokenizer.decode(generated);
+    } finally {
+      disposeTensors(past);
+      disposeTensors(smashInputs);
     }
-    disposePast(past);
-    return tokenizer.decode(generated);
   }
 }

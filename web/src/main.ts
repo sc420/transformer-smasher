@@ -1,4 +1,5 @@
-import { SmashModel } from "./model";
+import { healthySmashFeeds, muteAttnLayer, type SmashFeeds } from "./model/feeds";
+import { NUM_LAYERS, SmashModel } from "./model";
 import { BASELINE_PROMPTS, DEFAULT_PROMPT } from "./prompts";
 import { loadTokenizer, type ChatTokenizer } from "./tokenizer";
 
@@ -9,7 +10,7 @@ if (!app) {
 
 app.innerHTML = `
   <h1>Transformer smasher prototype</h1>
-  <p>Each run stops after 64 new tokens.</p>
+  <p>Each run stops after 256 new tokens.</p>
   <p id="status">Starting...</p>
   <label for="preset">Baseline question</label>
   <select id="preset"></select>
@@ -44,13 +45,15 @@ presetEl.addEventListener("change", () => {
 
 const model = new SmashModel();
 let tokenizer: ChatTokenizer | null = null;
+const healthyFeeds = healthySmashFeeds(NUM_LAYERS);
+const smashedFeeds = muteAttnLayer(healthyFeeds, 0);
 
 function setBusy(busy: boolean): void {
   runEl.disabled = busy;
   smashEl.disabled = busy;
 }
 
-async function run(attnScale: number, label: string): Promise<void> {
+async function run(smash: SmashFeeds, label: string): Promise<void> {
   if (!tokenizer) {
     return;
   }
@@ -58,7 +61,7 @@ async function run(attnScale: number, label: string): Promise<void> {
   outputEl.textContent = "";
   statusEl.textContent = `${label}...`;
   try {
-    const text = await model.generate(tokenizer, promptEl.value, attnScale, (partial) => {
+    const text = await model.generate(tokenizer, promptEl.value, smash, (partial) => {
       outputEl.textContent = partial;
     });
     outputEl.textContent = text;
@@ -72,10 +75,10 @@ async function run(attnScale: number, label: string): Promise<void> {
 }
 
 runEl.addEventListener("click", () => {
-  void run(1, "Healthy run");
+  void run(healthyFeeds, "Healthy run");
 });
 smashEl.addEventListener("click", () => {
-  void run(0, "Smash");
+  void run(smashedFeeds, "Smash");
 });
 
 async function start(): Promise<void> {

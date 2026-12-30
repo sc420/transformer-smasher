@@ -24,6 +24,7 @@ VITE_MODEL_SOURCE=local
 
 ```text
 npm install
+npm test
 npm run dev
 ```
 
