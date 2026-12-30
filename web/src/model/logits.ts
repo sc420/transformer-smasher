@@ -19,23 +19,12 @@ export function pickNextToken(
   nthBest: number,
 ): number | null {
   const rank = healthyNthBest(nthBest);
-  const best: TokenScore[] = [];
-  for (let id = 0; id < lastLogits.length; id += 1) {
-    if (banned.has(id)) {
-      continue;
-    }
-    const value = lastLogits[id];
-    if (value === Number.NEGATIVE_INFINITY) {
-      continue;
-    }
-    keepBest(best, { id, value }, rank);
+
+  // Rank 1 is healthy decode. Argmax is faster than keeping the top n.
+  if (rank === 1) {
+    return argmaxToken(lastLogits, banned);
   }
-  if (best.length === 0) {
-    return null;
-  }
-  best.sort((left, right) => right.value - left.value || left.id - right.id);
-  const index = Math.min(rank, best.length) - 1;
-  return best[index].id;
+  return nthBestToken(lastLogits, banned, rank);
 }
 
 function healthyNthBest(nthBest: number): number {
@@ -45,14 +34,77 @@ function healthyNthBest(nthBest: number): number {
   return Math.floor(nthBest);
 }
 
-function keepBest(best: TokenScore[], candidate: TokenScore, rank: number): void {
+function argmaxToken(
+  lastLogits: Float32Array,
+  banned: ReadonlySet<number>,
+): number | null {
+  // Empty bans skip Set.has. That lookup slows a full vocab scan.
+  if (banned.size === 0) {
+    return argmaxWithoutBans(lastLogits);
+  }
+  let bestId = -1;
+  let bestValue = Number.NEGATIVE_INFINITY;
+  for (let id = 0; id < lastLogits.length; id += 1) {
+    if (banned.has(id)) {
+      continue;
+    }
+    const value = lastLogits[id];
+    if (value > bestValue) {
+      bestValue = value;
+      bestId = id;
+    }
+  }
+  return bestId < 0 ? null : bestId;
+}
+
+function argmaxWithoutBans(lastLogits: Float32Array): number | null {
+  let bestId = -1;
+  let bestValue = Number.NEGATIVE_INFINITY;
+  for (let id = 0; id < lastLogits.length; id += 1) {
+    const value = lastLogits[id];
+    if (value > bestValue) {
+      bestValue = value;
+      bestId = id;
+    }
+  }
+  return bestId < 0 ? null : bestId;
+}
+
+function nthBestToken(
+  lastLogits: Float32Array,
+  banned: ReadonlySet<number>,
+  rank: number,
+): number | null {
+  const best: TokenScore[] = [];
+  const checkBans = banned.size > 0;
+  for (let id = 0; id < lastLogits.length; id += 1) {
+    if (checkBans && banned.has(id)) {
+      continue;
+    }
+    const value = lastLogits[id];
+    if (value === Number.NEGATIVE_INFINITY) {
+      continue;
+    }
+    keepBest(best, id, value, rank);
+  }
+  if (best.length === 0) {
+    return null;
+  }
+  best.sort((left, right) => right.value - left.value || left.id - right.id);
+  const index = Math.min(rank, best.length) - 1;
+  return best[index].id;
+}
+
+function keepBest(best: TokenScore[], id: number, value: number, rank: number): void {
   if (best.length < rank) {
-    best.push(candidate);
+    best.push({ id, value });
     return;
   }
   const worst = worstIndex(best);
-  if (isBetter(candidate, best[worst])) {
-    best[worst] = candidate;
+  const current = best[worst];
+  if (value > current.value || (value === current.value && id < current.id)) {
+    current.id = id;
+    current.value = value;
   }
 }
 

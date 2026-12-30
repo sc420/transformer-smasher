@@ -45,4 +45,20 @@ describe("pickNextToken", () => {
     expect(pickNextToken(tied, new Set(), 1)).toBe(1);
     expect(pickNextToken(tied, new Set(), 2)).toBe(2);
   });
+
+  it("skips negative infinity logits", () => {
+    const blocked = Float32Array.from([0.1, Number.NEGATIVE_INFINITY, 0.3, 0.2]);
+
+    expect(pickNextToken(blocked, new Set(), 1)).toBe(2);
+    expect(pickNextToken(blocked, new Set(), 2)).toBe(3);
+  });
+
+  it("returns null when every remaining logit is negative infinity", () => {
+    const blocked = Float32Array.from([
+      Number.NEGATIVE_INFINITY,
+      Number.NEGATIVE_INFINITY,
+    ]);
+
+    expect(pickNextToken(blocked, new Set(), 1)).toBeNull();
+  });
 });
