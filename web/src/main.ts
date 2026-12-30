@@ -1,5 +1,5 @@
 import { healthySmashFeeds, muteAttnLayer, type SmashFeeds } from "./model/feeds";
-import { NUM_LAYERS, SmashModel } from "./model";
+import { MAX_NEW_TOKENS, NUM_LAYERS, SmashModel } from "./model";
 import { BASELINE_PROMPTS, DEFAULT_PROMPT } from "./prompts";
 import { loadTokenizer, type ChatTokenizer } from "./tokenizer";
 
@@ -10,7 +10,7 @@ if (!app) {
 
 app.innerHTML = `
   <h1>Transformer smasher prototype</h1>
-  <p>Each run stops after 256 new tokens.</p>
+  <p>Each run stops after ${MAX_NEW_TOKENS} new tokens.</p>
   <p id="status">Starting...</p>
   <label for="preset">Baseline question</label>
   <select id="preset"></select>

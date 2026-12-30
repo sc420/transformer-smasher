@@ -33,7 +33,9 @@ export function pickNextToken(
   if (best.length === 0) {
     return null;
   }
-  return best[worstIndex(best)].id;
+  best.sort((left, right) => right.value - left.value || left.id - right.id);
+  const index = Math.min(rank, best.length) - 1;
+  return best[index].id;
 }
 
 function healthyNthBest(nthBest: number): number {

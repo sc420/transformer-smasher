@@ -12,7 +12,7 @@ const MODEL_DIR = MODEL_DIRS.onnxDir;
 export const NUM_LAYERS = 16;
 const NUM_KV_HEADS = 8;
 const HEAD_DIM = 64;
-const MAX_NEW_TOKENS = 256;
+export const MAX_NEW_TOKENS = 256;
 const EOS_IDS = new Set([128001, 128008, 128009]);
 const NO_BANNED_TOKENS = new Set<number>();
 const HEALTHY_NTH_BEST = 1;
@@ -62,6 +62,10 @@ function disposeTensors(tensors: Record<string, ort.Tensor>): void {
   }
 }
 
+function pastLength(past: Record<string, ort.Tensor>): number {
+  return past["past_key_values.0.key"].dims[2];
+}
+
 function smashTensors(feeds: SmashFeeds): Record<string, ort.Tensor> {
   const tensors: Record<string, ort.Tensor> = {};
   for (const name of PACKED_SMASH_INPUTS) {
@@ -103,8 +107,7 @@ export class SmashModel {
     let ids = promptIds;
     try {
       for (let step = 0; step < MAX_NEW_TOKENS; step += 1) {
-        const pastLen = past["past_key_values.0.key"].dims[2];
-        const total = pastLen + ids.length;
+        const total = pastLength(past) + ids.length;
         const inputIds = new ort.Tensor(
           "int64",
           BigInt64Array.from(ids.map((id) => BigInt(id))),
@@ -123,14 +126,11 @@ export class SmashModel {
         });
         inputIds.dispose();
         attentionMask.dispose();
-        const nextId = pickNextToken(
-          lastTokenLogits({
-            data: outputs.logits.data as Float32Array,
-            dims: outputs.logits.dims,
-          }),
-          NO_BANNED_TOKENS,
-          HEALTHY_NTH_BEST,
-        );
+        const lastLogits = lastTokenLogits({
+          data: outputs.logits.data as Float32Array,
+          dims: outputs.logits.dims,
+        });
+        const nextId = pickNextToken(lastLogits, NO_BANNED_TOKENS, HEALTHY_NTH_BEST);
         outputs.logits.dispose();
         const nextPast = presentToPast(outputs);
         disposeTensors(past);
