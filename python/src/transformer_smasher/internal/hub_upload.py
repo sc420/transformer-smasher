@@ -47,14 +47,14 @@ tags:
 
 Built with Llama.
 
-4-bit WebGPU ONNX export of Llama 3.2 1B Instruct, with an `attn_scale` input
-that mutes one layer. Weights come from [`{MODEL_ID}`](https://huggingface.co/{MODEL_ID}).
+4-bit WebGPU ONNX export of Llama 3.2 1B Instruct, with packed smash inputs
+for per-layer scales, RMSNorm skips, and residual disconnects. Weights come from [`{MODEL_ID}`](https://huggingface.co/{MODEL_ID}).
 
 ## Files
 
 | Path                                | Role                                             |
 | :---------------------------------- | :----------------------------------------------- |
-| `onnxruntime-genai/model.onnx`      | Graph with the `attn_scale` knob                 |
+| `onnxruntime-genai/model.onnx`      | Graph with packed smash inputs                   |
 | `onnxruntime-genai/model.onnx.data` | External weights. Graph asks for this exact name |
 | `tokenizer.json`                    | Browser tokenizer                                |
 | `tokenizer_config.json`             | Tokenizer config                                 |

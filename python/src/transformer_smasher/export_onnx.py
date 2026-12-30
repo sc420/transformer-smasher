@@ -1,4 +1,4 @@
-"""Export a 4-bit WebGPU ONNX model and insert the attn_scale knob."""
+"""Export a 4-bit WebGPU ONNX model and insert the packed smash feeds."""
 
 import shutil
 import subprocess
@@ -6,10 +6,9 @@ import sys
 import tempfile
 from pathlib import Path
 
-from transformer_smasher.internal.constants import SMASH_LAYER
 from transformer_smasher.internal.copy_web import copy_to_web
 from transformer_smasher.internal.download import ensure_model
-from transformer_smasher.internal.onnx_patch import insert_attn_scale
+from transformer_smasher.internal.onnx_patch import insert_smash_feeds
 from transformer_smasher.internal.paths import (
     BASE_DIR,
     PATCHED_DIR,
@@ -45,10 +44,9 @@ def main() -> None:
         subprocess.run(cmd, check=True)
 
         PATCHED_ONNX_DIR.mkdir(parents=True, exist_ok=True)
-        insert_attn_scale(
-            work_dir / "model.onnx",
-            PATCHED_ONNX_DIR / "model.onnx",
-            layer_index=SMASH_LAYER,
+        insert_smash_feeds(
+            src=work_dir / "model.onnx",
+            dst=PATCHED_ONNX_DIR / "model.onnx",
         )
         shutil.copy2(work_dir / "model.onnx.data", PATCHED_ONNX_DIR / "model.onnx.data")
     PATCHED_TOKENIZER_DIR.mkdir(parents=True, exist_ok=True)
@@ -57,7 +55,6 @@ def main() -> None:
     copy_to_web(PATCHED_ROOT, WEB_MODELS_DIR)
     print(f"Wrote patched model to {PATCHED_DIR}")
     print(f"Copied patched model to {WEB_MODELS_DIR}")
-    print(f"Smash layer: {SMASH_LAYER}")
 
 
 if __name__ == "__main__":

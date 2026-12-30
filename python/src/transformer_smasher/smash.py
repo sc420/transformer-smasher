@@ -1,39 +1,62 @@
 """Smash gate: print healthy ONNX answers, then mute one layer and reprint."""
 
-from transformer_smasher.internal.constants import (
-    HEALTHY_ATTN_SCALE,
-    SMASH_ATTN_SCALE,
-    SMASH_LAYER,
-)
+from typing import Final
+
+from transformer_smasher.internal.constants import SMASH_LAYER
 from transformer_smasher.internal.load import load_tokenizer
 from transformer_smasher.internal.onnx_decode import (
     greedy_onnx_answer,
     load_patched_session,
+    session_num_layers,
+    smash_numpy_dtype,
 )
 from transformer_smasher.internal.prompts import BASELINE_PROMPTS, SMASH_PROMPT
+from transformer_smasher.internal.smash_feeds import (
+    healthy_smash_feeds,
+    mute_attn_layer,
+)
+
+_BANNER: Final[str] = "=" * 72
+_RULE: Final[str] = "-" * 72
+
+
+def _print_banner(title: str) -> None:
+    print(_BANNER)
+    print(title)
+    print(_BANNER)
+    print()
+
+
+def _print_answer(*, prompt: str, answer: str) -> None:
+    print(_RULE)
+    print(f"Q: {prompt}")
+    print(_RULE)
+    print(answer)
+    print()
 
 
 def main() -> None:
     """Print the healthy baseline answers, then the smashed answer."""
     tokenizer = load_tokenizer()
     session = load_patched_session()
+    healthy_feeds = healthy_smash_feeds(
+        session_num_layers(session), smash_numpy_dtype(session)
+    )
+    smashed_feeds = mute_attn_layer(healthy_feeds, SMASH_LAYER)
     healthy_answers: dict[str, str] = {}
 
-    print("Healthy")
+    _print_banner("Healthy")
     for prompt in BASELINE_PROMPTS:
-        text = greedy_onnx_answer(session, tokenizer, prompt, HEALTHY_ATTN_SCALE)
+        text = greedy_onnx_answer(session, tokenizer, prompt, healthy_feeds)
         healthy_answers[prompt] = text
-        print(f"  Q: {prompt}")
-        print(f"  A: {text}")
-        print()
+        _print_answer(prompt=prompt, answer=text)
 
     healthy = healthy_answers[SMASH_PROMPT]
-    smashed = greedy_onnx_answer(session, tokenizer, SMASH_PROMPT, SMASH_ATTN_SCALE)
-    print(f"Smash layer {SMASH_LAYER} attn_scale=0")
-    print(f"  Q: {SMASH_PROMPT}")
-    print(f"  A: {smashed}")
-    print()
+    smashed = greedy_onnx_answer(session, tokenizer, SMASH_PROMPT, smashed_feeds)
+    _print_banner(f"Smash layer {SMASH_LAYER} attn_scale=0")
+    _print_answer(prompt=SMASH_PROMPT, answer=smashed)
 
+    _print_banner("Verdict")
     if healthy == smashed:
         raise SystemExit("Smash did not change the printed answer.")
     print("Smash changed the printed answer.")

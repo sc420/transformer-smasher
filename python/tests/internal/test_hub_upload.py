@@ -75,6 +75,7 @@ def test_stage_hub_folder_writes_runtime_layout(tmp_path: Path) -> None:
 def test_model_card_keeps_onnx_data_name() -> None:
     card = model_card()
     assert "model.onnx.data" in card
+    assert "packed smash inputs" in card
     assert "Built with Llama." in card
     assert "meta-llama/Llama-3.2-1B-Instruct" in card
 

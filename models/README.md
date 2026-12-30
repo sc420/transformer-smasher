@@ -4,7 +4,7 @@
 models/
   base/Llama-3.2-1B-Instruct/                 Hugging Face snapshot
   patched/Llama-3.2-1B-Instruct/
-    onnxruntime-genai/                        4-bit ONNX plus attn_scale
+    onnxruntime-genai/                        4-bit ONNX plus packed smash feeds
     huggingface/                              tokenizer copy for the browser
 ```
 

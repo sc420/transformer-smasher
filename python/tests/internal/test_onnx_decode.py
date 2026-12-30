@@ -14,6 +14,13 @@ from transformer_smasher.internal.onnx_decode import (
     _present_to_past,
     greedy_onnx_answer,
     load_patched_session,
+    session_num_layers,
+    smash_numpy_dtype,
+)
+from transformer_smasher.internal.onnx_patch import PACKED_SMASH_INPUTS
+from transformer_smasher.internal.smash_feeds import (
+    healthy_smash_feeds,
+    mute_attn_layer,
 )
 
 NUM_LAYERS = 16
@@ -21,9 +28,15 @@ NUM_KV_HEADS = 8
 
 
 class _Value:
-    def __init__(self, name: str, shape: list[Any] | None = None) -> None:
+    def __init__(
+        self,
+        name: str,
+        shape: list[Any] | None = None,
+        type: str = "tensor(float)",
+    ) -> None:
         self.name = name
         self.shape = shape or []
+        self.type = type
 
 
 class _Session:
@@ -33,9 +46,10 @@ class _Session:
 
     def get_inputs(self) -> list[_Value]:
         values = [
-            _Value("input_ids"),
-            _Value("attention_mask"),
-            _Value("attn_scale"),
+            _Value("input_ids", type="tensor(int64)"),
+            _Value("attention_mask", type="tensor(int64)"),
+            *[_Value(name) for name in PACKED_SMASH_INPUTS],
+            _Value("final_norm"),
         ]
         for layer in range(NUM_LAYERS):
             shape = [1, NUM_KV_HEADS, "past_sequence_length", "kv_cache_dim"]
@@ -88,6 +102,8 @@ def test_load_patched_session_reads_existing_files(
 
 def test_kv_layout_reads_layer_count_and_heads() -> None:
     assert _kv_layout(_Session([])) == (NUM_LAYERS, NUM_KV_HEADS)
+    assert session_num_layers(_Session([])) == NUM_LAYERS
+    assert smash_numpy_dtype(_Session([])) == np.float32
 
 
 def test_kv_layout_missing_cache_raises() -> None:
@@ -143,11 +159,14 @@ def test_greedy_onnx_answer_stops_on_eos_and_feeds_scale(
     tokenizer.decode.return_value = " purple"
     session = _Session([3, 128009])
 
-    text = greedy_onnx_answer(session, tokenizer, "hi", 0.0, max_new_tokens=4)
+    feeds = mute_attn_layer(healthy_smash_feeds(NUM_LAYERS), 0)
+    text = greedy_onnx_answer(session, tokenizer, "hi", feeds, max_new_tokens=4)
 
     assert text == "purple"
     assert len(session.feeds) == 2
-    assert float(session.feeds[0]["attn_scale"]) == 0.0
+    assert session.feeds[0]["attn_scale"].tolist()[0] == 0.0
+    assert session.feeds[0]["attn_scale"].shape == (NUM_LAYERS,)
+    assert float(session.feeds[0]["final_norm"]) == 1.0
     assert session.feeds[1]["input_ids"].tolist() == [[3]]
     assert session.feeds[1]["past_key_values.0.key"].shape[2] == 2
     tokenizer.decode.assert_called_once_with([3], skip_special_tokens=True)
@@ -165,7 +184,7 @@ def test_greedy_onnx_answer_stops_at_max_new_tokens(
     tokenizer.decode.return_value = "ab"
     session = _Session([3, 4, 5])
 
-    text = greedy_onnx_answer(session, tokenizer, "hi", 1.0, max_new_tokens=2)
+    text = greedy_onnx_answer(session, tokenizer, "hi", max_new_tokens=2)
 
     assert text == "ab"
     assert len(session.feeds) == 2

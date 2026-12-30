@@ -11,7 +11,9 @@ from transformers import PreTrainedTokenizerBase
 
 from transformer_smasher.internal.constants import EOS_IDS, HEAD_DIM, MAX_NEW_TOKENS
 from transformer_smasher.internal.decode import encode_prompt
+from transformer_smasher.internal.onnx_patch import PACKED_SMASH_INPUTS
 from transformer_smasher.internal.paths import PATCHED_ONNX_DIR
+from transformer_smasher.internal.smash_feeds import healthy_smash_feeds
 
 PastCache = dict[str, npt.NDArray[np.float32]]
 
@@ -46,13 +48,18 @@ def greedy_onnx_answer(
     session: OnnxSession,
     tokenizer: PreTrainedTokenizerBase,
     prompt: str,
-    attn_scale: float,
+    smash_feeds: Mapping[str, Any] | None = None,
     max_new_tokens: int = MAX_NEW_TOKENS,
 ) -> str:
     """Generate a greedy answer from the patched ONNX and return only the new text."""
     encoded = encode_prompt(tokenizer, prompt)
     ids = encoded["input_ids"].detach().cpu().numpy().astype(np.int64)
     num_layers, num_kv_heads = _kv_layout(session)
+    packed = (
+        dict(smash_feeds)
+        if smash_feeds is not None
+        else healthy_smash_feeds(num_layers, _smash_numpy_dtype(session))
+    )
     past = _empty_past(num_layers, num_kv_heads)
     generated: list[int] = []
     output_names = [item.name for item in session.get_outputs()]
@@ -63,7 +70,7 @@ def greedy_onnx_answer(
         feeds: dict[str, Any] = {
             "input_ids": ids,
             "attention_mask": np.ones((1, total), dtype=np.int64),
-            "attn_scale": np.array(attn_scale, dtype=np.float32),
+            **packed,
             **past,
         }
         named = dict(zip(output_names, session.run(output_names, feeds), strict=True))
@@ -76,6 +83,27 @@ def greedy_onnx_answer(
 
     text = tokenizer.decode(generated, skip_special_tokens=True)
     return str(text).strip()
+
+
+def session_num_layers(session: OnnxSession) -> int:
+    """Return the KV-cache layer count from the session inputs."""
+    num_layers, _heads = _kv_layout(session)
+    return num_layers
+
+
+def smash_numpy_dtype(session: OnnxSession) -> npt.DTypeLike:
+    """Return the numpy dtype that matches the packed smash inputs."""
+    return _smash_numpy_dtype(session)
+
+
+def _smash_numpy_dtype(session: OnnxSession) -> npt.DTypeLike:
+    for item in session.get_inputs():
+        if item.name == PACKED_SMASH_INPUTS[0]:
+            type_name = str(getattr(item, "type", "tensor(float)"))
+            if "float16" in type_name:
+                return np.float16
+            return np.float32
+    raise RuntimeError("ONNX is missing attn_scale.")
 
 
 def _kv_layout(session: OnnxSession) -> tuple[int, int]:
