@@ -2,6 +2,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
+
 from transformer_smasher.internal.hub_upload import (
     LICENSE_NAME,
     NOTICE_NAME,
@@ -17,19 +18,19 @@ from transformer_smasher.internal.hub_upload import (
 from transformer_smasher.upload_hf import main, parse_args
 
 
-def _write_sources(root: Path) -> tuple[Path, Path, Path]:
+def _write_sources(root: Path) -> tuple[Path, Path]:
     onnx_dir = root / "onnx"
     tokenizer_dir = root / "tokenizer"
-    base_dir = root / "base"
     onnx_dir.mkdir()
     tokenizer_dir.mkdir()
-    base_dir.mkdir()
     (onnx_dir / "model.onnx").write_bytes(b"onnx")
     (onnx_dir / "model.onnx.data").write_bytes(b"weights")
     (tokenizer_dir / "tokenizer.json").write_text("{}", encoding="utf-8")
     (tokenizer_dir / "tokenizer_config.json").write_text("{}", encoding="utf-8")
-    (base_dir / "config.json").write_text("{}", encoding="utf-8")
-    return onnx_dir, tokenizer_dir, base_dir
+    (tokenizer_dir / "config.json").write_text("{}", encoding="utf-8")
+    (tokenizer_dir / "generation_config.json").write_text("{}", encoding="utf-8")
+    (tokenizer_dir / "chat_template.jinja").write_text("template", encoding="utf-8")
+    return onnx_dir, tokenizer_dir
 
 
 def test_require_repo_id_owner_name_returns_cleaned() -> None:
@@ -49,22 +50,24 @@ def test_require_repo_id_extra_slash_raises() -> None:
 
 
 def test_require_patched_files_missing_onnx_raises(tmp_path: Path) -> None:
-    onnx_dir, tokenizer_dir, base_dir = _write_sources(tmp_path)
+    onnx_dir, tokenizer_dir = _write_sources(tmp_path)
     (onnx_dir / "model.onnx.data").unlink()
     with pytest.raises(FileNotFoundError, match="export-onnx"):
-        require_patched_files(onnx_dir, tokenizer_dir, base_dir)
+        require_patched_files(onnx_dir, tokenizer_dir)
 
 
 def test_stage_hub_folder_writes_runtime_layout(tmp_path: Path) -> None:
-    onnx_dir, tokenizer_dir, base_dir = _write_sources(tmp_path)
+    onnx_dir, tokenizer_dir = _write_sources(tmp_path)
     dest = tmp_path / "hub"
     dest.mkdir()
     (dest / "stale.txt").write_text("old", encoding="utf-8")
-    stage_hub_folder(dest, onnx_dir, tokenizer_dir, base_dir)
+    stage_hub_folder(dest, onnx_dir, tokenizer_dir)
     assert (dest / "onnxruntime-genai" / "model.onnx").read_bytes() == b"onnx"
     assert (dest / "onnxruntime-genai" / "model.onnx.data").read_bytes() == b"weights"
     assert (dest / "tokenizer.json").read_text(encoding="utf-8") == "{}"
     assert (dest / "config.json").read_text(encoding="utf-8") == "{}"
+    assert (dest / "generation_config.json").read_text(encoding="utf-8") == "{}"
+    assert (dest / "chat_template.jinja").read_text(encoding="utf-8") == "template"
     assert (dest / LICENSE_NAME).read_text(encoding="utf-8") == llama32_license_text()
     assert (dest / NOTICE_NAME).read_text(encoding="utf-8") == NOTICE_TEXT
     assert "license: llama3.2" in (dest / "README.md").read_text(encoding="utf-8")

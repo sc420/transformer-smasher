@@ -6,9 +6,9 @@ from typing import Final
 
 from huggingface_hub import HfApi, get_token
 
+from transformer_smasher.internal.browser_files import BROWSER_FILES, copy_browser_files
 from transformer_smasher.internal.constants import MODEL_ID
 from transformer_smasher.internal.paths import (
-    BASE_DIR,
     PATCHED_ONNX_DIR,
     PATCHED_TOKENIZER_DIR,
 )
@@ -57,8 +57,10 @@ for per-layer scales, RMSNorm skips, and residual disconnects. Weights come from
 | `onnxruntime-genai/model.onnx`      | Graph with packed smash inputs                   |
 | `onnxruntime-genai/model.onnx.data` | External weights. Graph asks for this exact name |
 | `tokenizer.json`                    | Browser tokenizer                                |
-| `tokenizer_config.json`             | Tokenizer config                                 |
-| `config.json`                       | Base Llama config                                |
+| `tokenizer_config.json`             | Tokenizer config and chat template               |
+| `config.json`                       | Layout                                           |
+| `generation_config.json`            | EOS ids                                          |
+| `chat_template.jinja`               | Chat template, when the repo has that file       |
 | `LICENSE.txt`                       | Llama 3.2 Community License                      |
 | `NOTICE`                            | Required Llama attribution                       |
 
@@ -79,16 +81,13 @@ def require_repo_id(repo_id: str) -> str:
 def require_patched_files(
     onnx_dir: Path = PATCHED_ONNX_DIR,
     tokenizer_dir: Path = PATCHED_TOKENIZER_DIR,
-    base_dir: Path = BASE_DIR,
 ) -> None:
     """Raise if export-onnx has not written the files the Hub upload needs."""
     missing: list[str] = []
     checks = (
         (onnx_dir, "model.onnx"),
         (onnx_dir, "model.onnx.data"),
-        (tokenizer_dir, "tokenizer.json"),
-        (tokenizer_dir, "tokenizer_config.json"),
-        (base_dir, "config.json"),
+        *((tokenizer_dir, name) for name in BROWSER_FILES),
     )
     for folder, name in checks:
         path = folder / name
@@ -105,10 +104,9 @@ def stage_hub_folder(
     dest: Path,
     onnx_dir: Path = PATCHED_ONNX_DIR,
     tokenizer_dir: Path = PATCHED_TOKENIZER_DIR,
-    base_dir: Path = BASE_DIR,
 ) -> Path:
     """Copy the patched model into the Hub layout under dest."""
-    require_patched_files(onnx_dir, tokenizer_dir, base_dir)
+    require_patched_files(onnx_dir, tokenizer_dir)
     if dest.exists():
         shutil.rmtree(dest)
     dest.mkdir(parents=True)
@@ -116,11 +114,7 @@ def stage_hub_folder(
     onnx_dest.mkdir()
     shutil.copy2(onnx_dir / "model.onnx", onnx_dest / "model.onnx")
     shutil.copy2(onnx_dir / "model.onnx.data", onnx_dest / "model.onnx.data")
-    shutil.copy2(tokenizer_dir / "tokenizer.json", dest / "tokenizer.json")
-    shutil.copy2(
-        tokenizer_dir / "tokenizer_config.json", dest / "tokenizer_config.json"
-    )
-    shutil.copy2(base_dir / "config.json", dest / "config.json")
+    copy_browser_files(tokenizer_dir, dest)
     (dest / "README.md").write_text(model_card(), encoding="utf-8")
     (dest / LICENSE_NAME).write_text(llama32_license_text(), encoding="utf-8")
     (dest / NOTICE_NAME).write_text(NOTICE_TEXT, encoding="utf-8")

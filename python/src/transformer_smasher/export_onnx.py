@@ -6,6 +6,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from transformer_smasher.internal.browser_files import copy_browser_files
 from transformer_smasher.internal.copy_web import copy_to_web
 from transformer_smasher.internal.download import ensure_model
 from transformer_smasher.internal.onnx_patch import insert_smash_feeds
@@ -49,9 +50,7 @@ def main() -> None:
             dst=PATCHED_ONNX_DIR / "model.onnx",
         )
         shutil.copy2(work_dir / "model.onnx.data", PATCHED_ONNX_DIR / "model.onnx.data")
-    PATCHED_TOKENIZER_DIR.mkdir(parents=True, exist_ok=True)
-    for name in ("tokenizer.json", "tokenizer_config.json"):
-        shutil.copy2(BASE_DIR / name, PATCHED_TOKENIZER_DIR / name)
+    copy_browser_files(BASE_DIR, PATCHED_TOKENIZER_DIR)
     copy_to_web(PATCHED_ROOT, WEB_MODELS_DIR)
     print(f"Wrote patched model to {PATCHED_DIR}")
     print(f"Copied patched model to {WEB_MODELS_DIR}")

@@ -1,5 +1,6 @@
 import { healthySmashFeeds, muteAttnLayer, type SmashFeeds } from "./model/feeds";
-import { MAX_NEW_TOKENS, NUM_LAYERS, SmashModel } from "./model";
+import { loadModelConfig } from "./model/config";
+import { MAX_NEW_TOKENS, SmashModel } from "./model";
 import { BASELINE_PROMPTS, DEFAULT_PROMPT } from "./prompts";
 import { loadTokenizer, type ChatTokenizer } from "./tokenizer";
 
@@ -45,8 +46,8 @@ presetEl.addEventListener("change", () => {
 
 const model = new SmashModel();
 let tokenizer: ChatTokenizer | null = null;
-const healthyFeeds = healthySmashFeeds(NUM_LAYERS);
-const smashedFeeds = muteAttnLayer(healthyFeeds, 0);
+let healthyFeeds: SmashFeeds | null = null;
+let smashedFeeds: SmashFeeds | null = null;
 
 function setBusy(busy: boolean): void {
   runEl.disabled = busy;
@@ -75,17 +76,24 @@ async function run(smash: SmashFeeds, label: string): Promise<void> {
 }
 
 runEl.addEventListener("click", () => {
-  void run(healthyFeeds, "Healthy run");
+  if (healthyFeeds) {
+    void run(healthyFeeds, "Healthy run");
+  }
 });
 smashEl.addEventListener("click", () => {
-  void run(smashedFeeds, "Smash");
+  if (smashedFeeds) {
+    void run(smashedFeeds, "Smash");
+  }
 });
 
 async function start(): Promise<void> {
   try {
-    statusEl.textContent = "Loading tokenizer...";
-    tokenizer = await loadTokenizer();
-    await model.load((text) => {
+    statusEl.textContent = "Loading model files...";
+    const config = await loadModelConfig();
+    healthyFeeds = healthySmashFeeds(config.numLayers);
+    smashedFeeds = muteAttnLayer(healthyFeeds, 0);
+    tokenizer = await loadTokenizer(config);
+    await model.load(config, (text) => {
       statusEl.textContent = text;
     });
     setBusy(false);

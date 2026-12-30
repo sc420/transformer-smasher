@@ -1,4 +1,6 @@
+import { Template } from "@huggingface/jinja";
 import { Tokenizer } from "@huggingface/tokenizers";
+import type { ModelConfig } from "./model/config";
 import { MODEL_DIRS } from "./model_source";
 
 const MODEL_DIR = MODEL_DIRS.tokenizerDir;
@@ -8,36 +10,22 @@ export type ChatTokenizer = {
   decode: (ids: number[]) => string;
 };
 
-function llamaDate(now: Date): string {
-  const months = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-  ];
-  return `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+export function formatChatPrompt(
+  chatTemplate: string,
+  prompt: string,
+  bosToken: string | null,
+  eosToken: string | null,
+): string {
+  const template = new Template(chatTemplate);
+  return template.render({
+    messages: [{ role: "user", content: prompt }],
+    add_generation_prompt: true,
+    bos_token: bosToken,
+    eos_token: eosToken,
+  });
 }
 
-// Llama 3.2 Instruct chat template. Keep this in sync with models/base/Llama-3.2-1B-Instruct.
-export function formatInstructPrompt(prompt: string, now: Date = new Date()): string {
-  return [
-    "<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\n",
-    "Cutting Knowledge Date: December 2023\n",
-    `Today Date: ${llamaDate(now)}\n\n`,
-    "<|eot_id|><|start_header_id|>user<|end_header_id|>\n\n",
-    `${prompt}<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n`,
-  ].join("");
-}
-
-export async function loadTokenizer(): Promise<ChatTokenizer> {
+export async function loadTokenizer(config: ModelConfig): Promise<ChatTokenizer> {
   const tokenizerJson = await fetch(`${MODEL_DIR}/tokenizer.json`).then((res) => {
     if (!res.ok) {
       throw new Error("Could not load tokenizer.json");
@@ -51,12 +39,25 @@ export async function loadTokenizer(): Promise<ChatTokenizer> {
     return res.json();
   });
   const tokenizer = new Tokenizer(tokenizerJson, tokenizerConfig);
+  const bosToken = tokenText(tokenizerConfig.bos_token);
+  const eosToken = tokenText(tokenizerConfig.eos_token);
   return {
     encodePrompt(prompt: string): number[] {
-      return tokenizer.encode(formatInstructPrompt(prompt), { add_special_tokens: false }).ids;
+      const text = formatChatPrompt(config.chatTemplate, prompt, bosToken, eosToken);
+      return tokenizer.encode(text, { add_special_tokens: false }).ids;
     },
     decode(ids: number[]): string {
       return tokenizer.decode(ids, { skip_special_tokens: true }).trim();
     },
   };
+}
+
+function tokenText(value: unknown): string | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  if (typeof value === "string") {
+    return value;
+  }
+  throw new Error("tokenizer_config.json has an invalid special token.");
 }
