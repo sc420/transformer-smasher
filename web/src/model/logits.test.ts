@@ -38,4 +38,11 @@ describe("pickNextToken", () => {
   it("uses healthy nth best when the rank is blank", () => {
     expect(pickNextToken(logits, new Set(), Number.NaN)).toBe(1);
   });
+
+  it("picks the lower id when two logits tie", () => {
+    const tied = Float32Array.from([0.2, 0.5, 0.5, 0.1]);
+
+    expect(pickNextToken(tied, new Set(), 1)).toBe(1);
+    expect(pickNextToken(tied, new Set(), 2)).toBe(2);
+  });
 });
