@@ -11,8 +11,8 @@
 
 ### AI beginners
 
-1. Pick a preset, or type a prompt.
-2. Click a layer or the Final norm + LM head. Edit a part in the inspector.
+1. Pick a Prompt preset, or type a prompt.
+2. Click a layer or the Final norm + LM head. Hit a Preset button, or open Advanced.
 3. Hit **Smash**. Compare the two outputs.
 
 ### AI experts
@@ -32,27 +32,27 @@ Left column is the toy. Right column is the console. The page fills `100vh`. The
 ```text
 +---------------------------+------------------------------------+
 | Title        Status       | [Model picker         ] [Settings] |
-| LLM stack (inner scroll)  | [Prompt box            ] [Presets] |
+| LLM stack (inner scroll)  | [Prompt box     ] [Prompt presets] |
 |                           | [Random smash] [Smash] [Clear all] |
 | Inspector                 | Healthy output (inner scroll)      |
 |                           | Smashed output (inner scroll)      |
 +---------------------------+------------------------------------+
 ```
 
-| Region                         | Position                    | Size                                                                                       |
-| :----------------------------- | :-------------------------- | :----------------------------------------------------------------------------------------- |
-| Page                           | Viewport                    | `100vh`, no page scroll                                                                    |
-| Left column                    | Full height                 | 60% width                                                                                  |
-| Title, Status line             | Left top                    | One row                                                                                    |
-| LLM stack                      | Left, under Title           | Leftover left height, inner scroll                                                         |
-| Inspector                      | Left bottom, pinned         | Fixed height, always visible, inner scroll only on overflow                                |
-| Right column                   | Full height                 | 40% width                                                                                  |
-| Model picker, Settings         | Right top                   | Same row. Model picker fills leftover width. Settings compact on the right.                |
-| Prompt box, Presets            | Right, under model picker   | Same row. Prompt box fills leftover width. Presets compact on the right. Prompt box 3 rows |
-| Random smash, Smash, Clear all | Right, under prompt         | One row                                                                                    |
-| Healthy output                 | Right, under buttons        | Half of leftover right height, inner scroll                                                |
-| Smashed output                 | Right, under Healthy output | Half of leftover right height, inner scroll                                                |
-| Settings panel                 | Overlay dialog              | Centered, max 28rem wide, inner scroll                                                     |
+| Region                         | Position                    | Size                                                                                              |
+| :----------------------------- | :-------------------------- | :------------------------------------------------------------------------------------------------ |
+| Page                           | Viewport                    | `100vh`, no page scroll                                                                           |
+| Left column                    | Full height                 | 60% width                                                                                         |
+| Title, Status line             | Left top                    | One row                                                                                           |
+| LLM stack                      | Left, under Title           | Leftover left height, inner scroll                                                                |
+| Inspector                      | Left bottom, pinned         | Inner scroll on overflow                                                                          |
+| Right column                   | Full height                 | 40% width                                                                                         |
+| Model picker, Settings         | Right top                   | Same row. Model picker fills leftover width. Settings compact on the right.                       |
+| Prompt box, Prompt presets     | Right, under model picker   | Same row. Prompt box fills leftover width. Prompt presets compact on the right. Prompt box 3 rows |
+| Random smash, Smash, Clear all | Right, under prompt         | One row                                                                                           |
+| Healthy output                 | Right, under buttons        | Half of leftover right height, inner scroll                                                       |
+| Smashed output                 | Right, under Healthy output | Half of leftover right height, inner scroll                                                       |
+| Settings panel                 | Overlay dialog              | Centered, max 28rem wide, inner scroll                                                            |
 
 ### Phone
 
@@ -60,7 +60,7 @@ Left column is the toy. Right column is the console. The page fills `100vh`. The
 Title
 Status line
 [Model picker         ] [Settings]
-[Prompt box            ] [Presets]
+[Prompt box     ] [Prompt presets]
 [Random smash] [Smash] [Clear all]
 Healthy output
 Smashed output
@@ -68,33 +68,42 @@ LLM stack
 Inspector
 ```
 
-| Region                 | Size                                                                                                     |
-| :--------------------- | :------------------------------------------------------------------------------------------------------- |
-| All regions            | Full width, stacked, page scroll                                                                         |
-| Model picker, Settings | Same row. Model picker fills leftover width. Settings compact on the right.                              |
-| Prompt box, Presets    | Same row. Prompt box fills leftover width. Presets compact on the right.                                 |
-| Outputs                | Full width, under the smash buttons. Healthy output first. Max 8 rows, inner scroll.                     |
-| LLM stack              | Compact rows, under the outputs                                                                          |
-| Inspector              | Under the stack. Fixed height, inner scroll only on overflow. On select, scroll the inspector into view. |
-| Settings panel         | Full-screen sheet                                                                                        |
+| Region                     | Size                                                                                  |
+| :------------------------- | :------------------------------------------------------------------------------------ |
+| All regions                | Full width, stacked, page scroll                                                      |
+| Model picker, Settings     | Same row. Model picker fills leftover width. Settings compact on the right.           |
+| Prompt box, Prompt presets | Same row. Prompt box fills leftover width. Prompt presets compact on the right.       |
+| Outputs                    | Full width, under the smash buttons. Healthy output first. Max 8 rows, inner scroll.  |
+| LLM stack                  | Compact rows, under the outputs                                                       |
+| Inspector                  | Under the stack. Inner scroll on overflow. On select, scroll the inspector into view. |
+| Settings panel             | Full-screen sheet                                                                     |
 
 ## Control behavior
 
-| Control         | Does                                                                                                                                                                         |
-| :-------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Model picker    | Chooses the built-in model. First paint uses the device default. Changing model aborts any run, resets smashes to healthy, clears both outputs, next run lazy-loads.         |
-| Presets         | Opens the built-in [proposal](./proposal.md) questions. Picking one fills the prompt, aborts any run, and clears both outputs.                                               |
-| Prompt box      | Free text. Default `What does 1 + 1 equal?`. Edit aborts any run and clears both outputs.                                                                                    |
-| Random smash    | Clears every smash, applies one smash from the random pool, selects that smashed part, then runs. Button becomes **Stop** and other buttons are disabled until the run ends. |
-| Smash           | Runs the current stack. Does not invent a new smash. Button becomes **Stop** and other buttons are disabled until the run ends.                                              |
-| Stop            | The running button, renamed. Click to halt generation. Text already on screen stays.                                                                                         |
-| Clear all       | Restores every smash to healthy. Clears **Smashed output**. Leaves **Healthy output**. Disabled while a run is active.                                                       |
-| Healthy output  | Live healthy answer, streamed token by token. Blank until the first successful run. Scrolls. Phone max 8 rows.                                                               |
-| Smashed output  | Live smashed answer, streamed token by token. Blank until a smashed run. Scrolls. Phone max 8 rows.                                                                          |
-| Token IDs       | Hidden by default. When **Show token IDs** is on, one plain line under each output.                                                                                          |
-| Status line     | Download MB, load stage, ready, running, or error.                                                                                                                           |
-| Settings        | Opens the settings panel.                                                                                                                                                    |
-| Inspector Reset | Restores the selected target only.                                                                                                                                           |
+### Left column
+
+| Control     | Does                                                                                                 |
+| :---------- | :--------------------------------------------------------------------------------------------------- |
+| Title       | Page name `Transformer smasher`.                                                                     |
+| Status line | Download MB, load stage, ready, running, or error. See **Progress and cache**.                       |
+| LLM stack   | Vertical list of the selected model. Click a smashable row to open the inspector. See **LLM stack**. |
+| Inspector   | Preset buttons, mini-graph, Advanced, and shape for the selection. See **Inspector**.                |
+
+### Right column
+
+| Control        | Does                                                                                            |
+| :------------- | :---------------------------------------------------------------------------------------------- |
+| Model picker   | Built-in model. Device default on first paint. Change frees the old model and resets the page.  |
+| Settings       | Opens the settings panel.                                                                       |
+| Settings panel | Desktop dialog, phone sheet. See **Settings panel**.                                            |
+| Prompt box     | Default `What does 1 + 1 equal?`. Edit aborts the run and clears outputs. Empty disables smash. |
+| Prompt presets | Built-in [proposal](./proposal.md) questions. Pick fills the prompt and clears outputs.         |
+| Random smash   | Clear smashes, apply one pool smash, select it, then run. Becomes **Stop**.                     |
+| Smash          | Run the current stack. Becomes **Stop** until the run ends.                                     |
+| Stop           | Halt generation. Text already shown stays.                                                      |
+| Clear all      | Restore healthy smashes. Clear **Smashed output** only.                                         |
+| Healthy output | Streamed healthy answer. Token IDs line when **Show token IDs** is on.                          |
+| Smashed output | Streamed smashed answer. Token IDs line when **Show token IDs** is on.                          |
 
 ### Token IDs
 
@@ -121,10 +130,10 @@ Use a Python / Hugging Face list. That is the format experts already read. The o
 - **Smash** on a healthy stack writes only **Healthy output**.
 - **Smash** on a smashed stack writes **Smashed output**, plus **Healthy output** if needed.
 - **Random smash** writes **Smashed output**, plus **Healthy output** if needed.
-- Default generation is greedy. Temperature `0` means greedy.
-- Temperature above `0` samples. Same seed repeats the same sample path.
+- Generation is greedy, except **Nth best** after bans.
+- If **Nth best** is past the last valid token, pick that last valid token.
 - If every remaining logit is `-Inf`, stop and write `All tokens banned`.
-- **Stop**, prompt edit, preset pick, or model change abort the current decode loop. **Clear all** stays disabled until the loop ends.
+- **Stop**, prompt edit, Prompt presets pick, or model change abort the current decode loop. **Clear all** stays disabled until the loop ends.
 
 ### Random smash pool
 
@@ -135,13 +144,13 @@ Use a Python / Hugging Face list. That is the format experts already read. The o
 
 | Order | Curated smash                      |
 | :---- | :--------------------------------- |
-| 1     | Mute attention on layer 0          |
+| 1     | Mute layer 0                       |
 | 2     | Disconnect layer 0 attention `[┃]` |
-| 3     | Mute MLP on the middle layer       |
+| 3     | Mute the middle layer              |
 | 4     | Ban EOS on the LM head             |
-| 5     | Ban vowels on the LM head          |
+| 5     | Pick 2nd best token                |
 
-Later random picks use dramatic values only: mute, invert, disconnect, RMSNorm off, or one allowed-token ban.
+Later random picks use dramatic values only: mute layer, invert, disconnect, skip RMSNorm, Ban EOS, or pick 2nd best.
 
 ## Settings panel
 
@@ -151,12 +160,10 @@ In-page overlay. Desktop dialog, phone sheet.
 | :---------------------- | :------ | :------------------------------------------------------------------------------------------------------------------------ |
 | Max new tokens          | `256`   | Caps generation length. Range `1` to `2048`. Changing it clears both outputs. Ban EOS and smashed loops stop at this cap. |
 | Show token IDs          | Off     | Shows the `Token IDs:` line under each output.                                                                            |
-| Temperature             | `0`     | `0` is greedy. Higher samples more wildly. Changing it clears both outputs.                                               |
-| Random seed             | `1`     | Seeds sampling and Gaussian noise. Hint: `Used by sampling and Gaussian noise smashes`. Changing it clears both outputs.  |
 | Reset settings          | -       | Restores this panel. Leaves smash state and cache. Clears both outputs.                                                   |
 | Clear downloaded models | -       | Deletes downloaded model files. Next run downloads again.                                                                 |
 
-Out of Settings: top-k, top-p, stop strings, system prompt.
+Out of Settings: temperature, random seed, top-k, top-p, stop strings, system prompt.
 
 ## Progress and cache
 
@@ -248,8 +255,8 @@ o Detokenizer
 | State    | Look                      | When                                                                      |
 | :------- | :------------------------ | :------------------------------------------------------------------------ |
 | Healthy  | Muted gray                | Rest                                                                      |
-| Disabled | Dark                      | Mute, RMSNorm off, residual disconnect                                    |
-| Smashed  | Vivid orange or red       | Invert, scale, offset, noise, bit-crush, token ban                        |
+| Disabled | Dark                      | Mute, skip RMSNorm, residual disconnect                                   |
+| Smashed  | Vivid orange or red       | Invert, scale, token ban, Nth best pick                                   |
 | Selected | Outline                   | Current target. Outline can sit on healthy, disabled, or smashed          |
 | Layer    | Dark or vivid, same rules | Dark if every inner smash is disabled. Vivid if any inner smash is active |
 
@@ -264,11 +271,11 @@ o Detokenizer
 
 ### Mini-graph
 
-The inspector left side zooms the selected layer or Final norm + LM head. Colors follow the state table.
+The mini-graph zooms the selected layer or Final norm + LM head. Colors follow the state table.
 
 #### Layer selected
 
-Click `o [ Layer 0 ]` to open this zoom. Clicking another smashable part switches the right-side controls. The two `[┃]` rows are one skip wire.
+Click `o [ Layer 0 ]` to open this zoom. Clicking another smashable part switches Advanced. The two `[┃]` rows are one skip wire.
 
 ```text
  |---┐
@@ -310,18 +317,32 @@ o    Softmax
 
 ## Inspector
 
-One inspector. One selected target. Left mini-graph picks the part. Right side edits that part.
+One inspector. Four parts. Layout is chosen when coding.
 
-| Selection            | Inspector shows                                                                                               |
-| :------------------- | :------------------------------------------------------------------------------------------------------------ |
-| Nothing              | `Click a layer or the Final norm + LM head`                                                                   |
-| Layer                | Mini-graph of that layer. Right side shows the selected part                                                  |
-| Final norm + LM head | Mini-graph with Final norm, LM head, Softmax. Right side shows the selected part                              |
-| Residual `[┃]`       | Same layer mini-graph, with that `[┃]` selected. Right side shows None, Disconnect, Gaussian noise, Bit-crush |
+| Part           | Does                                                        |
+| :------------- | :---------------------------------------------------------- |
+| Preset buttons | One-click smashes for the current selection                 |
+| Mini-graph     | Picks the part                                              |
+| Advanced       | Expert controls for the selected part                       |
+| Shape          | Small input and output line for the selected smashable part |
 
-Inspector edits change smash state only. They run on the next **Smash**. Noise and Bit-crush start at `0.5`. `None` restores the wire.
+| Selection            | Preset buttons                              | Advanced                             |
+| :------------------- | :------------------------------------------ | :----------------------------------- |
+| Nothing              | `Click a layer or the Final norm + LM head` | Hidden                               |
+| Layer                | `Mute layer`, `Reset`                       | Attention, MLP, or RMSNorm           |
+| Final norm + LM head | `Pick 2nd best`, `Reset`                    | Final norm, or LM head in two groups |
+| Residual `[┃]`       | `Disconnect`                                | Empty                                |
 
-The right side also shows a small shape line for the selected smashable part. Always show input and output.
+| Button          | Does                                        |
+| :-------------- | :------------------------------------------ |
+| `Mute layer`    | Sets Attention scale and MLP scale to `0`   |
+| `Pick 2nd best` | Sets Nth best to `2`                        |
+| `Disconnect`    | Toggles that skip                           |
+| `Reset`         | Restores that layer or Final norm + LM head |
+
+Inspector edits change smash state only. They run on the next **Smash**. Smash toggles default Off. Blank or invalid scale or Nth best uses the healthy value.
+
+Shape always shows input and output.
 
 | Part                           | Input       | Output      |
 | :----------------------------- | :---------- | :---------- |
@@ -334,52 +355,55 @@ The right side also shows a small shape line for the selected smashable part. Al
 ## Smash actions
 
 ```text
-h = wire_attn(x) + attn_scale * Attn(norm_attn(x)) + attn_offset
-y = wire_mlp(h)  + mlp_scale  * MLP(norm_mlp(h))   + mlp_offset
+h = wire_attn(x) + attn_scale * Attn(norm_attn(x))
+y = wire_mlp(h)  + mlp_scale  * MLP(norm_mlp(h))
 ```
 
-`attn_offset` and `mlp_offset` are scalars, broadcast across width.
+Smash toggles default Off. On means the smash is active.
 
 ### Attention
 
-| Mini-graph part | Parameters        | Healthy  | Formula                    | Effect                                 |
-| :-------------- | :---------------- | :------- | :------------------------- | :------------------------------------- |
-| Attention       | `scale`, `offset` | `1`, `0` | `scale * out + offset`     | Presets: `Mute` (`0`), `Invert` (`-1`) |
-| RMSNorm         | `enabled`         | On       | `enabled ? RMSNorm(x) : x` | Off skips normalization                |
+| Mini-graph part | Parameters | Healthy | Formula               | Effect                  |
+| :-------------- | :--------- | :------ | :-------------------- | :---------------------- |
+| Attention       | `scale`    | `1`     | `scale * out`         | `0` mutes. `-1` inverts |
+| RMSNorm         | Skip       | Off     | skip ? x : RMSNorm(x) | On skips normalization  |
 
 ### MLP
 
-| Mini-graph part | Parameters        | Healthy  | Formula                    | Effect                                 |
-| :-------------- | :---------------- | :------- | :------------------------- | :------------------------------------- |
-| MLP             | `scale`, `offset` | `1`, `0` | `scale * out + offset`     | Presets: `Mute` (`0`), `Invert` (`-1`) |
-| RMSNorm         | `enabled`         | On       | `enabled ? RMSNorm(x) : x` | Off skips normalization                |
+| Mini-graph part | Parameters | Healthy | Formula               | Effect                  |
+| :-------------- | :--------- | :------ | :-------------------- | :---------------------- |
+| MLP             | `scale`    | `1`     | `scale * out`         | `0` mutes. `-1` inverts |
+| RMSNorm         | Skip       | Off     | skip ? x : RMSNorm(x) | On skips normalization  |
 
 ### Skip `[┃]`
 
 Only `wire_attn` and `wire_mlp`. One action per skip.
 
-| Action         | Parameters | Healthy | Formula                        | Effect                                                            |
-| :------------- | :--------- | :------ | :----------------------------- | :---------------------------------------------------------------- |
-| None           | -          | Active  | `x`                            | Passes the residual stream                                        |
-| Disconnect     | -          | Off     | `0`                            | Only the block output survives                                    |
-| Gaussian noise | `std`      | `0`     | `x + std * noise`              | Shared noise per step, scaled by `std`. Selecting prefills `0.5`. |
-| Bit-crush      | `step`     | bypass  | `Floor(x / step + 0.5) * step` | Bypass when healthy or `step <= 0`. Selecting prefills `0.5`.     |
+| Action     | Healthy | Formula | Effect                         |
+| :--------- | :------ | :------ | :----------------------------- |
+| Disconnect | Off     | `0`     | Only the block output survives |
 
 ### Final norm + LM head
 
-RMSNorm off skips final normalization. Allowed-token bans hide those tokens from the next pick. A token is banned if it contains any character from a disabled subset. Ban every model EOS id.
+Skip final RMSNorm skips final normalization. LM head Advanced uses two groups, **Ban** and **Nth best**.
 
-| Mini-graph part | Parameters  | Healthy | Formula                    | Effect                                |
-| :-------------- | :---------- | :------ | :------------------------- | :------------------------------------ |
-| Final norm      | `enabled`   | On      | `enabled ? RMSNorm(x) : x` | Off skips final normalization         |
-| LM head         | EOS         | On      | EOS logits `-Inf` when Off | Model cannot stop                     |
-| LM head         | Digits      | On      | Mask `0-9`                 | Forces spelled numbers or failed math |
-| LM head         | Vowels      | On      | Mask `a,e,i,o,u`           | Gibberish                             |
-| LM head         | Punctuation | On      | Mask `.,!?:;'"`            | Run-on stream                         |
-| LM head         | Spaces      | On      | Mask whitespace            | Glued tokens                          |
-| LM head         | Non-ASCII   | On      | Mask char code `> 127`     | Blocks emoji, accents, CJK            |
+**Ban** hides tokens from the next pick. A charset ban hits a token if it contains any character from that subset. Ban words are comma-separated. A token is banned if its decoded text contains any custom word, case-insensitive.
 
-Out of scope: attention score scale, layer reorder, tokenizer smash, channel choke.
+**Nth best** picks that rank after bans. `1` is healthy. If fewer than N tokens remain, pick the last valid token.
+
+| Mini-graph part | Group    | Parameters    | Healthy | Formula                       | Effect                                |
+| :-------------- | :------- | :------------ | :------ | :---------------------------- | :------------------------------------ |
+| Final norm      | -        | Skip          | Off     | skip ? x : RMSNorm(x)         | On skips final normalization          |
+| LM head         | Ban      | Ban EOS       | Off     | EOS logits `-Inf` when On     | Model cannot stop                     |
+| LM head         | Ban      | Ban digits    | Off     | Mask `0-9`                    | Forces spelled numbers or failed math |
+| LM head         | Ban      | Ban vowels    | Off     | Mask `a,e,i,o,u`              | Gibberish                             |
+| LM head         | Ban      | Ban punct.    | Off     | Mask `.,!?:;'"`               | Run-on stream                         |
+| LM head         | Ban      | Ban spaces    | Off     | Mask whitespace               | Glued tokens                          |
+| LM head         | Ban      | Ban non-ASCII | Off     | Mask char code `> 127`        | Blocks emoji, accents, CJK            |
+| LM head         | Ban      | Ban words     | empty   | Mask tokens containing a word | Ban `Paris`, `2`, `two`               |
+| LM head         | Nth best | Nth best      | `1`     | Pick that rank after bans     | `2` talks like a surrealist           |
+
+Out of scope: attention score scale, layer reorder, tokenizer smash, channel choke, bit-crush, Gaussian noise, block offset.
 
 ## Models
 
@@ -399,6 +423,6 @@ Use Instruct chat format. Use a public weight copy.
 - A local model folder is a developer override.
 - Keep the KV cache on GPU.
 - Start every healthy run and every smashed run from empty model memory.
-- Gaussian noise uses the settings seed. One shared noise field per step. Each smashed wire scales it by `std`.
+- Switching models frees the previous model from memory.
 - Cached model load follows **Progress and cache**.
 - Commands and paths must run on Mac, Linux, and Windows without OS-specific steps.
