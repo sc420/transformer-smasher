@@ -275,6 +275,7 @@ body {
   min-height: 20rem;
   padding: var(--space-3);
   border-block-start: 1px solid var(--border);
+  overflow-anchor: none; /* a redraw should not pull the page scroll */
 }
 
 .inspector-shell {
