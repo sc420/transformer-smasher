@@ -69,6 +69,10 @@ body {
   justify-content: space-between;
 }
 
+.title-row {
+  align-items: baseline;
+}
+
 .page-head h1 {
   margin: 0;
   font-size: var(--text-4);
