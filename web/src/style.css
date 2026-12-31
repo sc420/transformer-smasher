@@ -319,7 +319,6 @@ body {
 
 .advanced {
   min-width: 0;
-  overflow-anchor: none; /* a redraw of this block should not pull the page scroll */
 }
 
 .advanced:has(.advanced-sizer) {

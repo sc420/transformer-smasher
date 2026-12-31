@@ -404,6 +404,7 @@ function choose(next: Selection): void {
     return;
   }
   selection = next;
+  // Keep the tapped mini-graph node in place. A full redraw jumps on phone.
   refreshInspectorPart(inspectorEl, inspectorView(), inspectorHandlers());
 }
 
