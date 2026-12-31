@@ -72,8 +72,8 @@ Note: Real models stack 16 to 126+ layers and include details like RoPE and KV c
 | Sanity             | What does 1 + 1 equal?                                                         | 2      | Basic math           |
 | Sanity             | What is the color of a red apple?                                              | Red    | Trivial recall       |
 | Context vs. memory | In this story, grass is purple and the sky is green. What color is grass here? | Purple | Attention vs. MLP    |
-| Reasoning trap     | A farmer has 15 sheep. All but 8 run away. How many are left?                  | 8      | Catches weak models  |
 | Multi-step logic   | Tom is taller than Amy. Amy is taller than Ken. Who is the shortest?           | Ken    | Clean logic, no trap |
+| Reasoning trap     | A farmer has 15 sheep. All but 8 run away. How many are left?                  | 8      | Catches weak models  |
 
 ## Architecture
 
