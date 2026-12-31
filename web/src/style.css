@@ -752,6 +752,10 @@ dialog h2 {
     min-height: 4.5rem; /* keep layer Advanced height stable when switching nodes */
   }
 
+  .ot-tooltip {
+    display: none; /* hide tooltips on phone, tap should not show a clipped tooltip */
+  }
+
   #settings-dialog {
     width: 100vw;
     max-width: none;
