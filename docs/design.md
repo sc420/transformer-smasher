@@ -100,9 +100,9 @@ Inspector
 | Settings panel | Desktop dialog, phone sheet. See **4. Settings panel**                                                                                                                                                                         |
 | Prompt box     | Default `In this story, grass is purple and the sky is green. What color is grass here?`. Edit aborts the run and clears outputs. Empty disables the run buttons. Ctrl+Enter or Cmd+Enter runs **Smash** when Smash is enabled |
 | Prompt presets | Text trigger on the Prompt label row. Opens a dropdown of built-in [proposal](./proposal.md) questions. Pick fills the prompt and clears outputs                                                                               |
-| Random smash   | Clear smashes, apply one pool smash, select it, then run. Becomes **Stop**. Filled accent                                                                                                                                      |
-| Smash          | Run with the smashes currently applied. Enabled after a smash. Filled accent. Becomes **Stop** until the run ends                                                                                                              |
-| Stop           | Halt generation. Text already shown stays                                                                                                                                                                                      |
+| Random smash   | Clear smashes, apply one pool smash, select it, then run. Filled accent                                                                                                                                                        |
+| Smash          | Run with the smashes currently applied. Enabled after a smash. Filled accent                                                                                                                                                   |
+| Stop           | Halt generation. Text already shown stays. Only the clicked run button becomes **Stop**. The other run button stays disabled                                                                                                   |
 | Clear all      | Restore healthy smashes. Clear **Smashed output** only. Returns the buttons to first paint. Label is `Clear all (3)` when three inner nodes are smashed                                                                        |
 | Healthy output | Streamed healthy answer. Token IDs line when **Show token IDs** is on. Empty state: `Hit Random smash to see the baseline answer`                                                                                              |
 | Smashed output | Streamed smashed answer. Token IDs line when **Show token IDs** is on. Empty state: `Apply a smash or hit Random smash to compare`                                                                                             |
@@ -142,7 +142,7 @@ Live numbers use tabular figures, so `Downloading 123 / 1100 MB`, `18.4 tok/s`, 
 - Generation is greedy, except **Nth best** after bans.
 - If **Nth best** is past the last valid token, pick that last valid token.
 - If every remaining logit is `-Inf`, stop and write `All tokens banned`.
-- **Stop**, prompt edit, Prompt presets pick, or model change abort the current decode loop. **Clear all** waits until the loop ends.
+- **Stop**, prompt edit, Prompt presets pick, or model change abort the current decode loop. **Clear all** stays disabled while a run is active.
 - Each load or decode gets a new run id. A later load or decode keeps the newer result.
 
 ### 3.5 Random smash pool
@@ -166,12 +166,12 @@ Later random picks one smashable part. Attention or MLP uses mute or invert. A s
 
 In-page overlay. Desktop dialog, phone sheet.
 
-| Setting                 | Default | Does                                                                                                                                                                |
-| :---------------------- | :------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Max new tokens          | `256`   | Caps generation length. Range `1` to `2048`. Changing it clears both outputs. Ban EOS and smashed loops stop at this cap. The output stats `(max)` opens this panel |
-| Show token IDs          | Off     | Shows the `Token IDs:` line under each output                                                                                                                       |
-| Reset settings          | -       | Restores this panel. Leaves smash state and cache. Clears both outputs                                                                                              |
-| Clear downloaded models | -       | Deletes downloaded model files. Next run downloads again. Disabled when the cache is empty. After a clear, status shows `Cache cleared`                             |
+| Setting                 | Default | Does                                                                                                                                                                                         |
+| :---------------------- | :------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Max new tokens          | `256`   | Caps generation length. Range `1` to `2048`. Changing it clears both outputs. Ban EOS and smashed loops stop at this cap. The output stats `(max)` opens this panel                          |
+| Show token IDs          | Off     | Shows the `Token IDs:` line under each output. Toggling it updates answers already on the page                                                                                               |
+| Reset settings          | -       | Restores this panel. Leaves smash state and cache. Clears both outputs                                                                                                                       |
+| Clear downloaded models | -       | Deletes downloaded model files. The loaded model stays in memory. Next reload or model switch downloads again. Disabled when the cache is empty. After a clear, status shows `Cache cleared` |
 
 ## 5. Progress and cache
 
