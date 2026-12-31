@@ -18,6 +18,7 @@ export type InspectorView = {
   tokenCount: number;
   width: number;
   vocab: number;
+  locked: boolean;
 };
 
 export type SkipPart = "attn_norm" | "mlp_norm" | "final_norm" | "wire_attn" | "wire_mlp";
@@ -152,18 +153,18 @@ function targetName(selection: Selection): string {
 }
 
 function quickActions(view: InspectorView): string {
-  const { selection, smash } = view;
+  const { selection, smash, locked } = view;
   if (selection.kind === "layer") {
-    const muteOff = layerMuted(smash, selection.layer) ? "disabled" : "";
-    const resetOff = layerHealthy(smash, selection.layer) ? "disabled" : "";
+    const muteOff = locked || layerMuted(smash, selection.layer) ? "disabled" : "";
+    const resetOff = locked || layerHealthy(smash, selection.layer) ? "disabled" : "";
     return `
       <button type="button" class="outline" data-mute ${muteOff}>Mute layer</button>
       <button type="button" class="outline" data-reset ${resetOff}>Reset layer</button>
     `;
   }
-  const eosOff = smash.bans.eos ? "disabled" : "";
-  const secondOff = smash.nthBest === 2 ? "disabled" : "";
-  const resetOff = headHealthy(smash) ? "disabled" : "";
+  const eosOff = locked || smash.bans.eos ? "disabled" : "";
+  const secondOff = locked || smash.nthBest === 2 ? "disabled" : "";
+  const resetOff = locked || headHealthy(smash) ? "disabled" : "";
   return `
     <button type="button" class="outline" data-ban-eos ${eosOff}>Ban EOS</button>
     <button type="button" class="outline" data-second ${secondOff}>Pick 2nd best</button>
@@ -174,10 +175,10 @@ function quickActions(view: InspectorView): string {
 function advancedFields(view: InspectorView): string {
   if (view.selection.kind === "head") {
     return view.selection.part === "final_norm"
-      ? skipField("Final RMSNorm", "Skip final RMSNorm", view.smash.finalSkip, "final_norm")
-      : headFields(view.smash);
+      ? skipField("Final RMSNorm", "Skip final RMSNorm", view.smash.finalSkip, "final_norm", view.locked)
+      : headFields(view.smash, view.locked);
   }
-  const { smash, selection } = view;
+  const { smash, selection, locked } = view;
   const layer = selection.layer;
   if (selection.part === "attn_norm") {
     return skipField(
@@ -185,72 +186,93 @@ function advancedFields(view: InspectorView): string {
       "Skip RMSNorm before attention",
       smash.attnSkip[layer],
       "attn_norm",
+      locked,
     );
   }
   if (selection.part === "mlp_norm") {
-    return skipField("MLP RMSNorm", "Skip RMSNorm before MLP", smash.mlpSkip[layer], "mlp_norm");
+    return skipField("MLP RMSNorm", "Skip RMSNorm before MLP", smash.mlpSkip[layer], "mlp_norm", locked);
   }
   if (selection.part === "attn") {
-    return scaleField("Attention scale", smash.attnScale[layer], "attn", "Multiply the attention write");
+    return scaleField(
+      "Attention scale",
+      smash.attnScale[layer],
+      "attn",
+      "Multiply the attention write",
+      locked,
+    );
   }
   if (selection.part === "mlp") {
-    return scaleField("MLP scale", smash.mlpScale[layer], "mlp", "Multiply the MLP write");
+    return scaleField("MLP scale", smash.mlpScale[layer], "mlp", "Multiply the MLP write", locked);
   }
   if (selection.part === "wire_attn") {
-    return skipField("Residual stream", "Skip residual", smash.wireAttnOff[layer], "wire_attn");
+    return skipField("Residual stream", "Skip residual", smash.wireAttnOff[layer], "wire_attn", locked);
   }
-  return skipField("Residual stream", "Skip residual", smash.wireMlpOff[layer], "wire_mlp");
+  return skipField("Residual stream", "Skip residual", smash.wireMlpOff[layer], "wire_mlp", locked);
 }
 
-function headFields(smash: Smash): string {
+function headFields(smash: Smash, locked: boolean): string {
   const { bans } = smash;
+  const lock = lockAttr(locked);
   return `
     <fieldset class="${bansActive(smash.bans) ? "changed" : ""}">
       <legend>Ban</legend>
       <div class="ban-grid">
-        ${banSwitch("Ban EOS", "eos", bans.eos, "Hide end-of-answer tokens (model EOS token ids)")}
-        ${banSwitch("Ban digits", "digits", bans.digits, "Hide tokens that contain 0-9")}
-        ${banSwitch("Ban vowels", "vowels", bans.vowels, "Hide tokens that contain a, e, i, o, or u, any case (/[aeiou]/i)")}
-        ${banSwitch("Ban punct.", "punct", bans.punct, "Hide tokens that contain punctuation (/\\p{P}/u)")}
-        ${banSwitch("Ban spaces", "spaces", bans.spaces, "Hide tokens that contain whitespace")}
-        ${banSwitch("Ban non-ASCII", "nonAscii", bans.nonAscii, "Hide tokens with emoji, accents, or CJK (character code above 127)")}
+        ${banSwitch("Ban EOS", "eos", bans.eos, "Hide end-of-answer tokens (model EOS token ids)", locked)}
+        ${banSwitch("Ban digits", "digits", bans.digits, "Hide tokens that contain 0-9", locked)}
+        ${banSwitch("Ban vowels", "vowels", bans.vowels, "Hide tokens that contain a, e, i, o, or u, any case (/[aeiou]/i)", locked)}
+        ${banSwitch("Ban punct.", "punct", bans.punct, "Hide tokens that contain punctuation (/\\p{P}/u)", locked)}
+        ${banSwitch("Ban spaces", "spaces", bans.spaces, "Hide tokens that contain whitespace", locked)}
+        ${banSwitch("Ban non-ASCII", "nonAscii", bans.nonAscii, "Hide tokens with emoji, accents, or CJK (character code above 127)", locked)}
       </div>
       <label data-field class="${banWords(bans.words).length > 0 ? "changed" : ""}">
         Ban words (comma-separated)
-        <input type="text" value="${escapeAttr(bans.words)}" data-words placeholder="purple, 2, two" />
+        <input type="text" value="${escapeAttr(bans.words)}" data-words placeholder="purple, 2, two" ${lock} />
       </label>
     </fieldset>
     <fieldset class="${smash.nthBest !== 1 ? "changed" : ""}">
       <legend>Nth best</legend>
       <label data-field class="${smash.nthBest !== 1 ? "changed" : ""}">
         Nth best
-        <input type="number" min="1" step="1" value="${smash.nthBest}" data-nth />
+        <input type="number" min="1" step="1" value="${smash.nthBest}" data-nth ${lock} />
       </label>
     </fieldset>
   `;
 }
 
-function scaleField(label: string, value: number, part: "attn" | "mlp", title: string): string {
+function scaleField(
+  label: string,
+  value: number,
+  part: "attn" | "mlp",
+  title: string,
+  locked: boolean,
+): string {
   const resetHidden = value === 1 ? "hidden" : "";
+  const lock = lockAttr(locked);
   return `
     <div class="scale-row ${value !== 1 ? "changed" : ""}">
       <span class="field-label" title="${title}" data-tooltip-placement="right">${label}</span>
       <div class="scale-controls">
-        <input type="number" step="any" value="${value}" data-scale="${part}" />
-        <button type="button" class="outline small" data-chip-scale="${part}" data-value="0">Mute (0)</button>
-        <button type="button" class="outline small" data-chip-scale="${part}" data-value="-1">Invert (-1)</button>
-        <button type="button" class="outline small" data-reset-scale="${part}" ${resetHidden}>Reset</button>
+        <input type="number" step="any" value="${value}" data-scale="${part}" ${lock} />
+        <button type="button" class="outline small" data-chip-scale="${part}" data-value="0" ${lock}>Mute (0)</button>
+        <button type="button" class="outline small" data-chip-scale="${part}" data-value="-1" ${lock}>Invert (-1)</button>
+        <button type="button" class="outline small" data-reset-scale="${part}" ${resetHidden} ${lock}>Reset</button>
       </div>
     </div>
   `;
 }
 
-function skipField(heading: string, label: string, skip: boolean, part: SkipPart): string {
+function skipField(
+  heading: string,
+  label: string,
+  skip: boolean,
+  part: SkipPart,
+  locked: boolean,
+): string {
   return `
     <div class="advanced-block ${skip ? "changed" : ""}">
       <span class="field-label">${heading}</span>
       <label class="${skip ? "changed" : ""}">
-        <input type="checkbox" role="switch" data-skip="${part}" ${skip ? "checked" : ""} />
+        <input type="checkbox" role="switch" data-skip="${part}" ${skip ? "checked" : ""} ${lockAttr(locked)} />
         ${label}
       </label>
     </div>
@@ -262,13 +284,18 @@ function banSwitch(
   key: "eos" | "digits" | "vowels" | "punct" | "spaces" | "nonAscii",
   on: boolean,
   title: string,
+  locked: boolean,
 ): string {
   return `
     <label class="${on ? "changed" : ""}" title="${title}" data-tooltip-placement="right">
-      <input type="checkbox" role="switch" data-ban="${key}" ${on ? "checked" : ""} />
+      <input type="checkbox" role="switch" data-ban="${key}" ${on ? "checked" : ""} ${lockAttr(locked)} />
       ${label}
     </label>
   `;
+}
+
+function lockAttr(locked: boolean): string {
+  return locked ? "disabled" : "";
 }
 
 function shapeLine(view: InspectorView): string {

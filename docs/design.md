@@ -144,6 +144,7 @@ Live numbers use tabular figures, so `Downloading model 123 / 1100 MB · 11%`, `
 - If **Nth best** is past the last valid token, pick that last valid token.
 - If every remaining logit is `-Inf`, stop and write `All tokens banned`.
 - **Stop**, prompt edit, Prompt presets pick, or model change abort the current decode loop. **Clear all** stays disabled while a run is active.
+- While a run is active, smash controls stay locked. Layer and part selection stay live.
 - Each load or decode gets a new run id. A later load or decode keeps the newer result.
 
 ### 3.5 Random smash pool
@@ -392,7 +393,7 @@ Quick actions stay the same for every part of a target.
 | `Reset layer`   | Restores that layer. Disabled if already healthy                     |
 | `Reset head`    | Restores Final RMSNorm + LM head. Disabled if already healthy        |
 
-A Quick action stays enabled while it would still change smash state.
+A Quick action stays enabled while it would still change smash state. Quick actions disable while a run is active.
 
 ### 7.3 Advanced
 
@@ -408,7 +409,7 @@ A Quick action stays enabled while it would still change smash state.
 
 ### 7.4 Live sync
 
-Inspector edits change smash state. They run on the next **Smash**.
+Inspector edits change smash state. They run on the next **Smash**. Smash controls lock while a run is active.
 
 A scale change updates Mute layer, Reset layer, pill color, and Clear all. An Nth best change updates Pick 2nd best, Reset head, pill color, and Clear all.
 

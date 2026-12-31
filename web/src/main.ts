@@ -218,16 +218,21 @@ function draw(): void {
       tokenCount: tokenizer.encodePrompt(promptEl.value).length,
       width: config.hiddenSize,
       vocab: config.vocabSize,
+      locked: running,
     },
     {
       onSelect: choose,
       onMuteLayer: () => {
-        if (selection.kind === "layer") {
-          smash = muteLayer(currentSmash(), selection.layer);
-          draw();
+        if (running || selection.kind !== "layer") {
+          return;
         }
+        smash = muteLayer(currentSmash(), selection.layer);
+        draw();
       },
       onReset: () => {
+        if (running) {
+          return;
+        }
         if (selection.kind === "layer") {
           smash = resetLayer(currentSmash(), selection.layer);
         } else if (selection.kind === "head") {
@@ -236,17 +241,23 @@ function draw(): void {
         draw();
       },
       onBanEos: () => {
+        if (running) {
+          return;
+        }
         selection = { kind: "head", part: "lm_head" };
         smash = setBan(currentSmash(), "eos", true);
         draw();
       },
       onPickSecondBest: () => {
+        if (running) {
+          return;
+        }
         selection = { kind: "head", part: "lm_head" };
         smash = pickSecondBest(currentSmash());
         draw();
       },
       onScale: (part, raw) => {
-        if (selection.kind !== "layer") {
+        if (running || selection.kind !== "layer") {
           return;
         }
         const scale = healthyNumber(raw, HEALTHY_SCALE);
@@ -265,6 +276,9 @@ function draw(): void {
         syncClearAll();
       },
       onSkip: (part, skip) => {
+        if (running) {
+          return;
+        }
         if (part === "final_norm") {
           smash = setFinalSkip(currentSmash(), skip);
         } else if (selection.kind === "layer" && part === "attn_norm") {
@@ -277,10 +291,16 @@ function draw(): void {
         draw();
       },
       onBan: (key, on) => {
+        if (running) {
+          return;
+        }
         smash = setBan(currentSmash(), key, on);
         draw();
       },
       onBanWords: (words) => {
+        if (running) {
+          return;
+        }
         smash = setBan(currentSmash(), "words", words);
         refreshLooks();
         markChanged("[data-words]", banWords(words).length > 0);
@@ -290,6 +310,9 @@ function draw(): void {
         syncClearAll();
       },
       onNthBest: (raw) => {
+        if (running) {
+          return;
+        }
         const nthBest = healthyNumber(raw, HEALTHY_NTH_BEST);
         smash = setNthBest(currentSmash(), nthBest);
         refreshLooks();
@@ -399,6 +422,7 @@ async function runOutputs(kind: "random" | "smash"): Promise<void> {
     return;
   }
   const id = beginRun(kind);
+  const runSmash = currentSmash();
   try {
     await ensureModel(id);
     if (!isCurrent(id)) {
@@ -412,7 +436,7 @@ async function runOutputs(kind: "random" | "smash"): Promise<void> {
     const smashed = await writeGenerated(
       smashedOutputEl,
       smashedStatsEl,
-      currentSmash(),
+      runSmash,
       id,
     );
     if (!isCurrent(id)) {
@@ -618,8 +642,7 @@ function beginRun(kind: "random" | "smash"): number {
   abort = new AbortController();
   running = true;
   runKind = kind;
-  syncRunButtons();
-  syncClearAll();
+  draw();
   return runId;
 }
 
@@ -642,8 +665,7 @@ function endRun(): void {
   running = false;
   runKind = null;
   abort = null;
-  syncRunButtons();
-  syncClearAll();
+  draw();
 }
 
 function isCurrent(id: number): boolean {
