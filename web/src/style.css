@@ -1,12 +1,12 @@
 /* Tokens */
 
 :root {
-  --smash: light-dark(#ea580c, #fb923c); /* Tailwind v3 orange-600, orange-400 */
-  --smash-ink: light-dark(#9a3412, #ffedd5); /* Tailwind v3 orange-800, orange-100 */
+  --smash: light-dark(oklch(55.3% 0.195 38.402), oklch(70.5% 0.213 47.604)); /* Tailwind v4 orange-700, orange-500 */
+  --smash-ink: light-dark(oklch(40.8% 0.123 38.172), oklch(95.4% 0.038 75.164)); /* Tailwind v4 orange-900, orange-100 */
   --wire: color-mix(in srgb, var(--muted-foreground) 55%, var(--border));
-  --primary: light-dark(#c2410c, #fb923c); /* Tailwind v3 orange-700, orange-400 */
-  --primary-foreground: light-dark(#fff7ed, #1c1917); /* Tailwind v3 orange-50, stone-900 */
-  --ring: light-dark(#c2410c, #fb923c); /* Tailwind v3 orange-700, orange-400 */
+  --primary: light-dark(oklch(47% 0.157 37.304), oklch(70.5% 0.213 47.604)); /* Tailwind v4 orange-800, orange-500 */
+  --primary-foreground: light-dark(oklch(98% 0.016 73.684), oklch(21.6% 0.006 56.043)); /* Tailwind v4 orange-50, stone-900 */
+  --ring: light-dark(oklch(47% 0.157 37.304), oklch(70.5% 0.213 47.604)); /* Tailwind v4 orange-800, orange-500 */
   --row-height: 2rem;
   --rail-width: 1rem;
 }
