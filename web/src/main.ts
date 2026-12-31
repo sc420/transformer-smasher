@@ -2,7 +2,7 @@ import "@knadh/oat/oat.min.css";
 import "@knadh/oat/oat.min.js";
 import "./style.css";
 import { loadModelConfig, type ModelConfig } from "./model/config";
-import { cacheIsEmpty, clearModelCache } from "./model/cache";
+import { cacheHasModel, cacheIsEmpty, clearModelCache } from "./model/cache";
 import {
   defaultModel,
   MODELS,
@@ -50,10 +50,11 @@ import { banWords, bannedTokenIds, loadTokenizer, type ChatTokenizer } from "./m
 import { drawInspector, refreshInspectorLooks } from "./ui/inspector";
 import {
   formatAnswer,
+  healthyEmpty,
   showEmpty,
   showText,
   statsLabel,
-  HEALTHY_EMPTY,
+  HEALTHY_EMPTY_FIRST,
   SMASHED_EMPTY,
 } from "./ui/output";
 import { fillSettings, settingsPanel } from "./ui/settings";
@@ -121,6 +122,7 @@ let runKind: "random" | "smash" | null = null;
 let runId = 0;
 let abort: AbortController | null = null;
 let cacheEmpty = true;
+let currentModelCached = false;
 let healthyAnswer: HealthyAnswer | null = null;
 let healthyShown: ShownAnswer | null = null;
 let smashedShown: ShownAnswer | null = null;
@@ -461,6 +463,7 @@ async function ensureModel(id: number): Promise<void> {
     return;
   }
   cacheEmpty = await cacheIsEmpty();
+  currentModelCached = await cacheHasModel(currentDirs.onnxDir);
   fillSettings(settingsUi, settings, cacheEmpty);
 }
 
@@ -617,7 +620,7 @@ function clearOutputs(): void {
   healthyAnswer = null;
   healthyShown = null;
   smashedShown = null;
-  showEmpty(outputEl, HEALTHY_EMPTY);
+  showEmpty(outputEl, healthyEmptyText());
   showEmpty(smashedOutputEl, SMASHED_EMPTY);
   healthyStatsEl.textContent = "";
   smashedStatsEl.textContent = "";
@@ -648,6 +651,7 @@ function stopRun(): void {
   invalidateRun();
   endRun();
   setStatus("Ready");
+  refreshHealthyEmpty();
 }
 
 function invalidateRun(): void {
@@ -674,8 +678,10 @@ function isAbort(error: unknown): boolean {
 async function clearDownloadedModels(): Promise<void> {
   await clearModelCache();
   cacheEmpty = true;
+  currentModelCached = false;
   fillSettings(settingsUi, settings, cacheEmpty);
   setStatus("Cache cleared");
+  refreshHealthyEmpty();
 }
 
 function setStatus(text: string): void {
@@ -715,6 +721,21 @@ function setStatusBusy(busy: boolean): void {
   }
   statusEl.removeAttribute("aria-busy");
   statusEl.removeAttribute("data-spinner");
+}
+
+function needsModelDownload(): boolean {
+  return !model.loaded && !currentModelCached;
+}
+
+function healthyEmptyText(): string {
+  return healthyEmpty(needsModelDownload());
+}
+
+function refreshHealthyEmpty(): void {
+  if (running || healthyShown !== null) {
+    return;
+  }
+  showEmpty(outputEl, healthyEmptyText());
 }
 
 function currentSmash(): Smash {
@@ -763,11 +784,15 @@ async function start(): Promise<void> {
   try {
     setStatus("Starting...");
     modelPickerEl.disabled = true;
+    currentModelCached = await cacheHasModel(currentDirs.onnxDir);
+    refreshHealthyEmpty();
     config = await loadModelConfig(currentDirs.tokenizerDir);
     smash = healthySmash(config.numLayers);
     tokenizer = await loadTokenizer(config, currentDirs.tokenizerDir);
     cacheEmpty = await cacheIsEmpty();
+    currentModelCached = await cacheHasModel(currentDirs.onnxDir);
     fillSettings(settingsUi, settings, cacheEmpty);
+    refreshHealthyEmpty();
     draw();
     modelPickerEl.disabled = false;
     if (!webgpuOk) {
@@ -781,6 +806,6 @@ async function start(): Promise<void> {
   }
 }
 
-showEmpty(outputEl, HEALTHY_EMPTY);
+showEmpty(outputEl, HEALTHY_EMPTY_FIRST);
 showEmpty(smashedOutputEl, SMASHED_EMPTY);
 void start();

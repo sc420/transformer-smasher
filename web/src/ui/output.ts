@@ -1,5 +1,13 @@
-export const HEALTHY_EMPTY = "Hit Random smash to see the baseline answer";
+export const HEALTHY_EMPTY = "Hit Random smash to see the baseline answer.";
+export const HEALTHY_EMPTY_FIRST = "Hit Random smash to see the baseline answer. First run downloads the model.";
 export const SMASHED_EMPTY = "Apply a smash or hit Random smash to compare";
+
+export function healthyEmpty(needsDownload: boolean): string {
+  if (needsDownload) {
+    return HEALTHY_EMPTY_FIRST;
+  }
+  return HEALTHY_EMPTY;
+}
 
 const NEAR_BOTTOM_PX = 32;
 

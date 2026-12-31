@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { formatAnswer } from "./output";
+import { formatAnswer, healthyEmpty } from "./output";
+
+describe("healthyEmpty", () => {
+  it("mentions the download when the model is not on hand", () => {
+    expect(healthyEmpty(true)).toBe(
+      "Hit Random smash to see the baseline answer. First run downloads the model.",
+    );
+  });
+
+  it("drops the download line when the model is cached or loaded", () => {
+    expect(healthyEmpty(false)).toBe("Hit Random smash to see the baseline answer.");
+  });
+});
 
 describe("formatAnswer", () => {
   it("keeps plain text when token IDs are hidden", () => {
