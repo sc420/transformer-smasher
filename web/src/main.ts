@@ -206,7 +206,7 @@ function draw(): void {
   }
   syncRunButtons();
   syncClearAll();
-  drawLlmStack(llmStackEl, smash, selection, choose);
+  drawLlmStack(llmStackEl, smash, selection, openFromStack);
   drawInspector(
     inspectorEl,
     {
@@ -328,7 +328,7 @@ function draw(): void {
 
 function refreshLooks(): void {
   const pageSmash = currentSmash();
-  drawLlmStack(llmStackEl, pageSmash, selection, choose);
+  drawLlmStack(llmStackEl, pageSmash, selection, openFromStack);
   refreshInspectorLooks(inspectorEl, pageSmash, selection);
 }
 
@@ -389,7 +389,11 @@ function refreshHeadActions(): void {
 function choose(next: Selection): void {
   selection = next;
   draw();
-  // Same phone breakpoint as style.css.
+}
+
+function openFromStack(next: Selection): void {
+  choose(next);
+  // Same phone breakpoint as style.css. Stack sits above the inspector.
   if (window.matchMedia("(max-width: 767px)").matches) {
     inspectorEl.scrollIntoView({ block: "nearest" });
   }
