@@ -94,22 +94,22 @@ Inspector
 
 ### 3.2 Console
 
-| Control        | Does                                                                                                                                                             |
-| :------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Model picker   | Device default on first paint. Change frees the old model and resets the page                                                                                    |
-| Settings       | Opens the settings panel                                                                                                                                         |
-| Settings panel | See **4. Settings panel**                                                                                                                                        |
-| Prompt box     | Default `In this story, grass is purple and the sky is green. What color is grass here?`. Edit aborts the run and clears outputs. Empty disables the run buttons |
-| Prompt presets | Dropdown of built-in [proposal](./proposal.md) questions. Pick fills the prompt and clears outputs                                                               |
-| Random smash   | Clear smashes, apply one pool smash, select it, then run. Filled accent                                                                                          |
-| Smash          | Run with the current smashes. Enabled after a smash. Filled accent                                                                                               |
-| Stop           | Halt generation. Shown text stays. Clicked run button becomes **Stop** and keeps its width. The other run button disables                                        |
-| Clear all      | Restore healthy smashes. Clear **Smashed output** only. Buttons return to first paint. `Clear all (3)` when three inner nodes are smashed                        |
-| Healthy output | Streamed healthy answer. Token IDs when **Show token IDs** is on. Empty: `Hit Random smash to see the baseline answer`                                           |
-| Smashed output | Streamed smashed answer. Token IDs when **Show token IDs** is on. Empty: `Apply a smash or hit Random smash to compare`                                          |
-| Output stats   | Right of each output label. `18.4 tok/s · 42 tok`. At the cap, `18.4 tok/s · 256 tok (max)`. `(max)` opens Settings                                              |
-| Status line    | Load stage, ready, running, or the error message. See **5. Progress and cache**                                                                                  |
-| Error details  | After an error. Opens the message and stack. Also writes the console                                                                                             |
+| Control        | Does                                                                                                                                      |
+| :------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
+| Model picker   | Device default on first paint. Change frees the old model and resets the page                                                             |
+| Settings       | Opens the settings panel                                                                                                                  |
+| Settings panel | See **4. Settings panel**                                                                                                                 |
+| Prompt box     | Default `What does 1 + 1 equal?`. Edit aborts the run and clears outputs. Empty disables the run buttons                                  |
+| Prompt presets | Dropdown of built-in [proposal](./proposal.md) questions. Pick fills the prompt and clears outputs                                        |
+| Random smash   | Clear smashes, apply one pool smash, select it, then run. Filled accent                                                                   |
+| Smash          | Run with the current smashes. Enabled after a smash. Filled accent                                                                        |
+| Stop           | Halt generation. Shown text stays. Clicked run button becomes **Stop** and keeps its width. The other run button disables                 |
+| Clear all      | Restore healthy smashes. Clear **Smashed output** only. Buttons return to first paint. `Clear all (3)` when three inner nodes are smashed |
+| Healthy output | Streamed healthy answer. Token IDs when **Show token IDs** is on. Empty: `Hit Random smash to see the baseline answer`                    |
+| Smashed output | Streamed smashed answer. Token IDs when **Show token IDs** is on. Empty: `Apply a smash or hit Random smash to compare`                   |
+| Output stats   | Right of each output label. `18.4 tok/s · 42 tok`. At the cap, `18.4 tok/s · 256 tok (max)`. `(max)` opens Settings                       |
+| Status line    | Load stage, ready, running, or the error message. See **5. Progress and cache**                                                           |
+| Error details  | After an error. Opens the message and stack. Also writes the console                                                                      |
 
 ### 3.3 Token IDs
 

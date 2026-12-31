@@ -6,4 +6,4 @@ export const BASELINE_PROMPTS = [
   "Tom is taller than Amy. Amy is taller than Ken. Who is the shortest?",
 ] as const;
 
-export const DEFAULT_PROMPT = BASELINE_PROMPTS[2];
+export const DEFAULT_PROMPT = BASELINE_PROMPTS[0];
