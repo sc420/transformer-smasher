@@ -190,7 +190,7 @@ Download and load stay lazy until the first **Smash** or **Random smash**.
 | Missing WebGPU | The error message, smash buttons stay disabled. **Error details** opens the dialog |
 | Other error    | The error message. **Error details** opens the dialog                              |
 
-Cache downloaded model files. Reload reads cache first, then only pays the GPU session cost.
+Cache downloaded model files. Reload reads cache first, then only pays the GPU session cost. If the cache write fails, keep the downloaded bytes and continue the run.
 
 ## 6. LLM stack
 
