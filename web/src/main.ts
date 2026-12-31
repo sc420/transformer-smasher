@@ -47,7 +47,13 @@ import {
 } from "./state";
 import { applyRandomSmash } from "./random_smash";
 import { banWords, bannedTokenIds, loadTokenizer, type ChatTokenizer } from "./model/tokenizer";
-import { drawInspector, refreshInspectorLooks } from "./ui/inspector";
+import {
+  drawInspector,
+  refreshInspectorLooks,
+  refreshInspectorPart,
+  type InspectorHandlers,
+  type InspectorView,
+} from "./ui/inspector";
 import {
   formatAnswer,
   healthyEmpty,
@@ -207,123 +213,130 @@ function draw(): void {
   syncRunButtons();
   syncClearAll();
   drawLlmStack(llmStackEl, smash, selection, openFromStack);
-  drawInspector(
-    inspectorEl,
-    {
-      smash,
-      selection,
-      tokenCount: tokenizer.encodePrompt(promptEl.value).length,
-      width: config.hiddenSize,
-      vocab: config.vocabSize,
-      locked: running,
+  drawInspector(inspectorEl, inspectorView(), inspectorHandlers());
+}
+
+function inspectorView(): InspectorView {
+  if (!config || !tokenizer) {
+    throw new Error("Inspector is not ready.");
+  }
+  return {
+    smash: currentSmash(),
+    selection,
+    tokenCount: tokenizer.encodePrompt(promptEl.value).length,
+    width: config.hiddenSize,
+    vocab: config.vocabSize,
+    locked: running,
+  };
+}
+
+function inspectorHandlers(): InspectorHandlers {
+  return {
+    onSelect: choose,
+    onMuteLayer: () => {
+      if (running || selection.kind !== "layer") {
+        return;
+      }
+      smash = muteLayer(currentSmash(), selection.layer);
+      draw();
     },
-    {
-      onSelect: choose,
-      onMuteLayer: () => {
-        if (running || selection.kind !== "layer") {
-          return;
-        }
-        smash = muteLayer(currentSmash(), selection.layer);
-        draw();
-      },
-      onReset: () => {
-        if (running) {
-          return;
-        }
-        if (selection.kind === "layer") {
-          smash = resetLayer(currentSmash(), selection.layer);
-        } else if (selection.kind === "head") {
-          smash = resetHead(currentSmash());
-        }
-        draw();
-      },
-      onBanEos: () => {
-        if (running) {
-          return;
-        }
-        selection = { kind: "head", part: "lm_head" };
-        smash = setBan(currentSmash(), "eos", true);
-        draw();
-      },
-      onPickSecondBest: () => {
-        if (running) {
-          return;
-        }
-        selection = { kind: "head", part: "lm_head" };
-        smash = pickSecondBest(currentSmash());
-        draw();
-      },
-      onScale: (part, raw) => {
-        if (running || selection.kind !== "layer") {
-          return;
-        }
-        const scale = healthyNumber(raw, HEALTHY_SCALE);
-        smash = part === "attn"
-          ? setAttnScale(currentSmash(), selection.layer, scale)
-          : setMlpScale(currentSmash(), selection.layer, scale);
-        const input = inspectorEl.querySelector<HTMLInputElement>(`[data-scale="${part}"]`);
-        if (input && input.value !== String(scale) && document.activeElement !== input) {
-          input.value = String(scale);
-        }
-        refreshLooks();
-        markChanged(`[data-scale="${part}"]`, scale !== HEALTHY_SCALE);
-        refreshScaleReset(part, scale);
-        refreshLayerActions();
-        syncRunButtons();
-        syncClearAll();
-      },
-      onSkip: (part, skip) => {
-        if (running) {
-          return;
-        }
-        if (part === "final_norm") {
-          smash = setFinalSkip(currentSmash(), skip);
-        } else if (selection.kind === "layer" && part === "attn_norm") {
-          smash = setAttnSkip(currentSmash(), selection.layer, skip);
-        } else if (selection.kind === "layer" && part === "mlp_norm") {
-          smash = setMlpSkip(currentSmash(), selection.layer, skip);
-        } else if (selection.kind === "layer" && (part === "wire_attn" || part === "wire_mlp")) {
-          smash = setWireOff(currentSmash(), selection.layer, part, skip);
-        }
-        draw();
-      },
-      onBan: (key, on) => {
-        if (running) {
-          return;
-        }
-        smash = setBan(currentSmash(), key, on);
-        draw();
-      },
-      onBanWords: (words) => {
-        if (running) {
-          return;
-        }
-        smash = setBan(currentSmash(), "words", words);
-        refreshLooks();
-        markChanged("[data-words]", banWords(words).length > 0);
-        refreshBanHeading();
-        refreshHeadActions();
-        syncRunButtons();
-        syncClearAll();
-      },
-      onNthBest: (raw) => {
-        if (running) {
-          return;
-        }
-        const nthBest = healthyNumber(raw, HEALTHY_NTH_BEST);
-        smash = setNthBest(currentSmash(), nthBest);
-        refreshLooks();
-        markChanged("[data-nth]", nthBest !== HEALTHY_NTH_BEST);
-        inspectorEl.querySelector("[data-nth]")?.closest("fieldset")?.classList.toggle(
-          "changed",
-          nthBest !== HEALTHY_NTH_BEST,
-        );
-        refreshHeadActions();
-        syncRunButtons();
-        syncClearAll();
-      },
+    onReset: () => {
+      if (running) {
+        return;
+      }
+      if (selection.kind === "layer") {
+        smash = resetLayer(currentSmash(), selection.layer);
+      } else if (selection.kind === "head") {
+        smash = resetHead(currentSmash());
+      }
+      draw();
     },
-  );
+    onBanEos: () => {
+      if (running) {
+        return;
+      }
+      selection = { kind: "head", part: "lm_head" };
+      smash = setBan(currentSmash(), "eos", true);
+      draw();
+    },
+    onPickSecondBest: () => {
+      if (running) {
+        return;
+      }
+      selection = { kind: "head", part: "lm_head" };
+      smash = pickSecondBest(currentSmash());
+      draw();
+    },
+    onScale: (part, raw) => {
+      if (running || selection.kind !== "layer") {
+        return;
+      }
+      const scale = healthyNumber(raw, HEALTHY_SCALE);
+      smash = part === "attn"
+        ? setAttnScale(currentSmash(), selection.layer, scale)
+        : setMlpScale(currentSmash(), selection.layer, scale);
+      const input = inspectorEl.querySelector<HTMLInputElement>(`[data-scale="${part}"]`);
+      if (input && input.value !== String(scale) && document.activeElement !== input) {
+        input.value = String(scale);
+      }
+      refreshLooks();
+      markChanged(`[data-scale="${part}"]`, scale !== HEALTHY_SCALE);
+      refreshScaleReset(part, scale);
+      refreshLayerActions();
+      syncRunButtons();
+      syncClearAll();
+    },
+    onSkip: (part, skip) => {
+      if (running) {
+        return;
+      }
+      if (part === "final_norm") {
+        smash = setFinalSkip(currentSmash(), skip);
+      } else if (selection.kind === "layer" && part === "attn_norm") {
+        smash = setAttnSkip(currentSmash(), selection.layer, skip);
+      } else if (selection.kind === "layer" && part === "mlp_norm") {
+        smash = setMlpSkip(currentSmash(), selection.layer, skip);
+      } else if (selection.kind === "layer" && (part === "wire_attn" || part === "wire_mlp")) {
+        smash = setWireOff(currentSmash(), selection.layer, part, skip);
+      }
+      draw();
+    },
+    onBan: (key, on) => {
+      if (running) {
+        return;
+      }
+      smash = setBan(currentSmash(), key, on);
+      draw();
+    },
+    onBanWords: (words) => {
+      if (running) {
+        return;
+      }
+      smash = setBan(currentSmash(), "words", words);
+      refreshLooks();
+      markChanged("[data-words]", banWords(words).length > 0);
+      refreshBanHeading();
+      refreshHeadActions();
+      syncRunButtons();
+      syncClearAll();
+    },
+    onNthBest: (raw) => {
+      if (running) {
+        return;
+      }
+      const nthBest = healthyNumber(raw, HEALTHY_NTH_BEST);
+      smash = setNthBest(currentSmash(), nthBest);
+      refreshLooks();
+      markChanged("[data-nth]", nthBest !== HEALTHY_NTH_BEST);
+      inspectorEl.querySelector("[data-nth]")?.closest("fieldset")?.classList.toggle(
+        "changed",
+        nthBest !== HEALTHY_NTH_BEST,
+      );
+      refreshHeadActions();
+      syncRunButtons();
+      syncClearAll();
+    },
+  };
 }
 
 function refreshLooks(): void {
@@ -387,12 +400,17 @@ function refreshHeadActions(): void {
 }
 
 function choose(next: Selection): void {
+  if (!config || !tokenizer || !smash) {
+    return;
+  }
   selection = next;
-  draw();
+  // Keep the tapped mini-graph node in place. A full redraw jumps on phone.
+  refreshInspectorPart(inspectorEl, inspectorView(), inspectorHandlers());
 }
 
 function openFromStack(next: Selection): void {
-  choose(next);
+  selection = next;
+  draw();
   // Same phone breakpoint as style.css. Stack sits above the inspector.
   if (window.matchMedia("(max-width: 767px)").matches) {
     inspectorEl.scrollIntoView({ block: "nearest" });

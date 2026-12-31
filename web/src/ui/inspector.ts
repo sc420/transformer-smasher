@@ -52,11 +52,52 @@ export function drawInspector(
           <div class="mini">${miniGraph(view)}</div>
           <p class="shape">${shapeLine(view)}</p>
         </div>
-        <div class="advanced">${advancedFields(view)}</div>
+        <div class="advanced">${advancedHtml(view)}</div>
       </div>
     </div>
   `;
   bindInspector(root, view, handlers);
+}
+
+export function refreshInspectorPart(
+  root: HTMLElement,
+  view: InspectorView,
+  handlers: InspectorHandlers,
+): void {
+  refreshInspectorLooks(root, view.smash, view.selection);
+  const shape = root.querySelector(".shape");
+  if (shape) {
+    shape.innerHTML = shapeLine(view);
+  }
+  const advanced = root.querySelector(".advanced");
+  if (!advanced) {
+    return;
+  }
+  advanced.innerHTML = advancedHtml(view);
+  bindAdvanced(root, handlers);
+}
+
+function advancedHtml(view: InspectorView): string {
+  if (view.selection.kind !== "layer") {
+    return advancedFields(view);
+  }
+  return `${layerSizer()}${advancedFields(view)}`;
+}
+
+function layerSizer(): string {
+  return `
+    <div class="advanced-sizer" aria-hidden="true">
+      <div class="scale-row">
+        <span class="field-label">Attention scale</span>
+        <div class="scale-controls">
+          <input type="number" step="any" value="0" tabindex="-1" />
+          <button type="button" class="outline small" tabindex="-1">Mute (0)</button>
+          <button type="button" class="outline small" tabindex="-1">Invert (-1)</button>
+          <button type="button" class="outline small" tabindex="-1">Reset</button>
+        </div>
+      </div>
+    </div>
+  `;
 }
 
 function miniGraph(view: InspectorView): string {
@@ -335,7 +376,10 @@ function bindInspector(
   root.querySelector("[data-reset]")?.addEventListener("click", handlers.onReset);
   root.querySelector("[data-ban-eos]")?.addEventListener("click", handlers.onBanEos);
   root.querySelector("[data-second]")?.addEventListener("click", handlers.onPickSecondBest);
+  bindAdvanced(root, handlers);
+}
 
+function bindAdvanced(root: HTMLElement, handlers: InspectorHandlers): void {
   for (const input of root.querySelectorAll<HTMLInputElement>("[data-scale]")) {
     input.addEventListener("input", () => {
       handlers.onScale(input.dataset.scale as "attn" | "mlp", input.value);

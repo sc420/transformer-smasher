@@ -321,6 +321,20 @@ body {
   min-width: 0;
 }
 
+.advanced:has(.advanced-sizer) {
+  display: grid;
+}
+
+.advanced-sizer,
+.advanced:has(.advanced-sizer) > :not(.advanced-sizer) {
+  grid-area: 1 / 1;
+}
+
+.advanced-sizer {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .advanced fieldset,
 .advanced-block,
 .scale-row {
@@ -746,10 +760,6 @@ dialog h2 {
 
   .inspector-body {
     grid-template-columns: 1fr;
-  }
-
-  .advanced {
-    min-height: 4.5rem; /* keep layer Advanced height stable when switching nodes */
   }
 
   .ot-tooltip {
