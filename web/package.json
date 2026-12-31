@@ -16,6 +16,7 @@
   "dependencies": {
     "@huggingface/jinja": "^0.5.13",
     "@huggingface/tokenizers": "^0.3.0",
+    "@knadh/oat": "^1.1.1",
     "onnxruntime-web": "^1.31.1"
   }
 }

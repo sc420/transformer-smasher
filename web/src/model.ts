@@ -14,9 +14,12 @@ import type { ChatTokenizer } from "./tokenizer";
 
 const MODEL_DIR = MODEL_DIRS.onnxDir;
 export const MAX_NEW_TOKENS = 256;
-const NO_BANNED_TOKENS = new Set<number>();
-const HEALTHY_NTH_BEST = 1;
 export const ALL_TOKENS_BANNED = "All tokens banned";
+
+export type PickOptions = {
+  banned: Uint8Array;
+  nthBest: number;
+};
 
 type DecodeOutputs = ort.InferenceSession.OnnxValueMapType;
 
@@ -43,7 +46,9 @@ export class SmashModel {
     tokenizer: ChatTokenizer,
     prompt: string,
     smash: SmashFeeds,
-    onToken: (text: string) => void,
+    pick: PickOptions,
+    onToken: (text: string, tokens: number) => void,
+    maxNewTokens = MAX_NEW_TOKENS,
   ): Promise<string> {
     const { session, config } = this.requireLoaded();
     const eosTokenIds = new Set(config.eosTokenIds);
@@ -53,13 +58,13 @@ export class SmashModel {
     let ids = tokenizer.encodePrompt(prompt);
 
     try {
-      for (let step = 0; step < MAX_NEW_TOKENS; step += 1) {
+      for (let step = 0; step < maxNewTokens; step += 1) {
         const outputs = await runDecodeStep(session, ids, past, smashInputs);
-        const nextId = pickGeneratedId(outputs);
+        const nextId = pickGeneratedId(outputs, pick);
         past = takePresentAsPast(past, outputs, config.numLayers);
 
         if (nextId === null) {
-          onToken(ALL_TOKENS_BANNED);
+          onToken(ALL_TOKENS_BANNED, generated.length);
           return ALL_TOKENS_BANNED;
         }
         if (eosTokenIds.has(nextId)) {
@@ -68,7 +73,7 @@ export class SmashModel {
 
         generated.push(nextId);
         ids = [nextId];
-        onToken(tokenizer.decode(generated));
+        onToken(tokenizer.decode(generated), generated.length);
       }
       return tokenizer.decode(generated);
     } finally {
@@ -137,12 +142,12 @@ async function runDecodeStep(
   return outputs;
 }
 
-function pickGeneratedId(outputs: DecodeOutputs): number | null {
+function pickGeneratedId(outputs: DecodeOutputs, pick: PickOptions): number | null {
   const lastLogits = lastTokenLogits({
     data: outputs.logits.data as Float32Array,
     dims: outputs.logits.dims,
   });
-  const nextId = pickNextToken(lastLogits, NO_BANNED_TOKENS, HEALTHY_NTH_BEST);
+  const nextId = pickNextToken(lastLogits, pick.banned, pick.nthBest);
   outputs.logits.dispose();
   return nextId;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatChatPrompt } from "./tokenizer";
+import { banWords, bannedTokenIds, buildBanLists, formatChatPrompt } from "./tokenizer";
 
 const llamaTemplate = [
   "{{- bos_token }}",
@@ -25,3 +25,53 @@ describe("formatChatPrompt", () => {
     );
   });
 });
+
+describe("buildBanLists", () => {
+  it("marks charset hits from decoded token text", () => {
+    const lists = buildBanLists((id) => ["2", "A", "-", " hi", "猫", "，"][id], 6);
+
+    expect(lists.digits).toEqual([0]);
+    expect(lists.vowels).toEqual([1, 3]);
+    expect(lists.punct).toEqual([2, 5]);
+    expect(lists.spaces).toEqual([3]);
+    expect(lists.nonAscii).toEqual([4, 5]);
+  });
+});
+
+describe("banWords", () => {
+  it("splits comma-separated words and drops blanks", () => {
+    expect(banWords(" purple, , two ")).toEqual(["purple", "two"]);
+  });
+});
+
+describe("bannedTokenIds", () => {
+  it("unions active bans, EOS ids, and custom words", () => {
+    const lists = buildBanLists((id) => ["2", "Purple", "two"][id], 3);
+
+    const banned = bannedTokenIds(
+      lists,
+      {
+        eos: true,
+        digits: true,
+        vowels: false,
+        punct: false,
+        spaces: false,
+        nonAscii: false,
+        words: "purple, two",
+      },
+      [2],
+    );
+
+    expect(bannedIds(banned)).toEqual([0, 1, 2]);
+  });
+});
+
+function bannedIds(banned: Uint8Array): number[] {
+  const ids: number[] = [];
+  for (let id = 0; id < banned.length; id += 1) {
+    if (banned[id]) {
+      ids.push(id);
+    }
+  }
+  return ids;
+}

@@ -15,7 +15,7 @@ export function lastTokenLogits(logits: {
 
 export function pickNextToken(
   lastLogits: Float32Array,
-  banned: ReadonlySet<number>,
+  banned: Uint8Array,
   nthBest: number,
 ): number | null {
   const rank = healthyNthBest(nthBest);
@@ -36,16 +36,12 @@ function healthyNthBest(nthBest: number): number {
 
 function argmaxToken(
   lastLogits: Float32Array,
-  banned: ReadonlySet<number>,
+  banned: Uint8Array,
 ): number | null {
-  // Empty bans skip Set.has. That lookup slows a full vocab scan.
-  if (banned.size === 0) {
-    return argmaxWithoutBans(lastLogits);
-  }
   let bestId = -1;
   let bestValue = Number.NEGATIVE_INFINITY;
   for (let id = 0; id < lastLogits.length; id += 1) {
-    if (banned.has(id)) {
+    if (banned[id]) {
       continue;
     }
     const value = lastLogits[id];
@@ -57,28 +53,14 @@ function argmaxToken(
   return bestId < 0 ? null : bestId;
 }
 
-function argmaxWithoutBans(lastLogits: Float32Array): number | null {
-  let bestId = -1;
-  let bestValue = Number.NEGATIVE_INFINITY;
-  for (let id = 0; id < lastLogits.length; id += 1) {
-    const value = lastLogits[id];
-    if (value > bestValue) {
-      bestValue = value;
-      bestId = id;
-    }
-  }
-  return bestId < 0 ? null : bestId;
-}
-
 function nthBestToken(
   lastLogits: Float32Array,
-  banned: ReadonlySet<number>,
+  banned: Uint8Array,
   rank: number,
 ): number | null {
   const best: TokenScore[] = [];
-  const checkBans = banned.size > 0;
   for (let id = 0; id < lastLogits.length; id += 1) {
-    if (checkBans && banned.has(id)) {
+    if (banned[id]) {
       continue;
     }
     const value = lastLogits[id];

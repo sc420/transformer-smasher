@@ -3,10 +3,128 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Transformer smasher prototype</title>
+    <title>Transformer smasher</title>
+    <meta
+      name="description"
+      content="A browser toy for smashing a small language model and comparing the healthy and smashed answers."
+    />
+    <meta property="og:title" content="Transformer smasher" />
+    <meta
+      property="og:description"
+      content="A browser toy for smashing a small language model and comparing the healthy and smashed answers."
+    />
+    <meta property="og:type" content="website" />
   </head>
   <body>
-    <main id="app"></main>
+    <div id="app">
+      <section class="model">
+        <header class="page-head">
+          <div class="title-row">
+            <h1>Transformer smasher</h1>
+            <a
+              class="github"
+              href="https://github.com/sc420/transformer-smasher"
+              aria-label="GitHub repo"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <picture>
+                <source media="(prefers-color-scheme: dark)" srcset="/github-mark-white.svg" />
+                <img src="/github-mark.svg" width="18" height="18" alt="" />
+              </picture>
+            </a>
+          </div>
+        </header>
+        <div id="llm-stack" class="llm-stack"></div>
+        <aside id="inspector" class="inspector"></aside>
+      </section>
+      <section class="console">
+        <div class="field-row">
+          <label class="model-field" data-field>
+            <span class="field-label">Model</span>
+            <select disabled>
+              <option>Llama 3.2 1B Instruct</option>
+            </select>
+          </label>
+          <button id="settings" type="button" class="outline">Settings</button>
+        </div>
+        <div class="prompt-block">
+          <div class="prompt-head">
+            <span class="field-label">Prompt</span>
+            <ot-dropdown>
+              <button type="button" class="text-trigger" popovertarget="preset-menu">
+                Prompt presets ▾
+              </button>
+              <menu popover id="preset-menu"></menu>
+            </ot-dropdown>
+          </div>
+          <textarea id="prompt" rows="3"></textarea>
+        </div>
+        <div class="console-row smash-row">
+          <button
+            id="random-smash"
+            type="button"
+            disabled
+            title="Apply one random smash and run"
+            data-tooltip-placement="top"
+          >
+            Random smash
+          </button>
+          <button
+            id="smash"
+            type="button"
+            disabled
+            title="Run with the smashes currently applied"
+            data-tooltip-placement="top"
+          >
+            Smash
+          </button>
+          <button
+            id="clear-all"
+            type="button"
+            class="outline"
+            disabled
+            title="Restore every smash and clear Smashed output"
+            data-tooltip-placement="top"
+          >
+            Clear all
+          </button>
+          <p id="status">Starting...</p>
+          <button id="error-details" type="button" class="text-trigger" hidden>
+            Error details
+          </button>
+        </div>
+        <div class="output-head">
+          <p class="field-label">Healthy output</p>
+          <p id="healthy-stats" class="output-stats"></p>
+        </div>
+        <div id="output" class="output placeholder">Hit Random smash to see the baseline answer</div>
+        <div class="output-head">
+          <p class="field-label">Smashed output</p>
+          <p id="smashed-stats" class="output-stats"></p>
+        </div>
+        <div id="smashed-output" class="output placeholder">
+          Apply a smash or hit Random smash to compare
+        </div>
+      </section>
+    </div>
+    <dialog id="settings-dialog">
+      <form method="dialog">
+        <h2>Settings</h2>
+        <label data-field>
+          Max new tokens
+          <input id="max-tokens" type="number" min="1" max="2048" step="1" value="256" />
+        </label>
+        <button type="submit" class="outline">Close</button>
+      </form>
+    </dialog>
+    <dialog id="error-dialog">
+      <form method="dialog">
+        <h2>Error details</h2>
+        <pre id="error-body"></pre>
+        <button type="submit" class="outline">Close</button>
+      </form>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
