@@ -154,13 +154,13 @@ Live numbers use tabular figures, so `Downloading model 123 / 1100 MB · 11%`, `
 | 1 to 5 | Curated list below, in order        |
 | 6+     | Uniform random over smashable parts |
 
-| Order | Curated smash                      |
-| :---- | :--------------------------------- |
-| 1     | Mute layer 0                       |
-| 2     | Skip residual on layer 0 attention |
-| 3     | Mute the middle layer              |
-| 4     | Ban EOS on the LM head             |
-| 5     | Pick 2nd best token                |
+| Order | Curated smash             |
+| :---- | :------------------------ |
+| 1     | Pick 2nd best token       |
+| 2     | Ban digits on the LM head |
+| 3     | Mute the last layer       |
+| 4     | Mute the middle layer     |
+| 5     | Mute layer 0              |
 
 Later random picks one smashable part. Attention or MLP uses mute or invert. A skip part turns skip on. Final RMSNorm, Ban EOS, and 2nd best each count as one part.
 

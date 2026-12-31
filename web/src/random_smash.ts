@@ -37,17 +37,17 @@ const LAYER_PARTS: LayerPart[] = [
 ];
 
 const CURATED: Array<(smash: Smash) => RandomSmashResult> = [
-  (smash) => ({ smash: muteLayer(smash, 0), selection: selectLayer(0) }),
-  (smash) => ({
-    smash: setWireOff(smash, 0, "wire_attn", true),
-    selection: { kind: "layer", layer: 0, part: "wire_attn" },
-  }),
+  (smash) => ({ smash: pickSecondBest(smash), selection: selectHead() }),
+  (smash) => ({ smash: setBan(smash, "digits", true), selection: selectHead() }),
+  (smash) => {
+    const layer = smash.attnScale.length - 1;
+    return { smash: muteLayer(smash, layer), selection: selectLayer(layer) };
+  },
   (smash) => {
     const layer = Math.floor(smash.attnScale.length / 2);
     return { smash: muteLayer(smash, layer), selection: selectLayer(layer) };
   },
-  (smash) => ({ smash: setBan(smash, "eos", true), selection: selectHead() }),
-  (smash) => ({ smash: pickSecondBest(smash), selection: selectHead() }),
+  (smash) => ({ smash: muteLayer(smash, 0), selection: selectLayer(0) }),
 ];
 
 export function applyRandomSmash(
