@@ -12,20 +12,24 @@ export function statsLabel(tokens: number, tokPerSec: number, maxed: boolean): s
   return `${speed} · ${count} <button type="button" class="text-trigger" data-open-settings title="Open Settings to raise Max new tokens" data-tooltip-placement="left">(max)</button>`;
 }
 
-export function followIfNearBottom(box: HTMLElement): void {
-  const gap = box.scrollHeight - box.scrollTop - box.clientHeight;
-  if (gap <= NEAR_BOTTOM_PX) {
-    box.scrollTop = box.scrollHeight;
-  }
-}
-
 export function showEmpty(box: HTMLElement, text: string): void {
   box.textContent = text;
   box.classList.add("placeholder");
 }
 
 export function showText(box: HTMLElement, text: string): void {
+  const follow = nearBottom(box);
+  const top = box.scrollTop;
   box.textContent = text;
   box.classList.remove("placeholder");
-  followIfNearBottom(box);
+  if (follow) {
+    box.scrollTop = box.scrollHeight;
+    return;
+  }
+  box.scrollTop = top;
+}
+
+function nearBottom(box: HTMLElement): boolean {
+  const gap = box.scrollHeight - box.scrollTop - box.clientHeight;
+  return gap <= NEAR_BOTTOM_PX;
 }
