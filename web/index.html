@@ -110,19 +110,39 @@
     </div>
     <dialog id="settings-dialog">
       <form method="dialog">
-        <h2>Settings</h2>
+        <header class="dialog-head">
+          <h2>Settings</h2>
+          <button type="button" class="dialog-close" aria-label="Close">
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <path d="M1.5 1.5 L12.5 12.5 M12.5 1.5 L1.5 12.5" />
+            </svg>
+          </button>
+        </header>
         <label data-field>
           Max new tokens
           <input id="max-tokens" type="number" min="1" max="2048" step="1" value="256" />
         </label>
-        <button type="submit" class="outline">Close</button>
+        <label>
+          <input id="show-token-ids" type="checkbox" role="switch" />
+          Show token IDs
+        </label>
+        <button id="reset-settings" type="button" class="outline">Reset settings</button>
+        <button id="clear-cache" type="button" class="outline" disabled>
+          Clear downloaded models
+        </button>
       </form>
     </dialog>
     <dialog id="error-dialog">
       <form method="dialog">
-        <h2>Error details</h2>
+        <header class="dialog-head">
+          <h2>Error details</h2>
+          <button type="button" class="dialog-close" aria-label="Close">
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <path d="M1.5 1.5 L12.5 12.5 M12.5 1.5 L1.5 12.5" />
+            </svg>
+          </button>
+        </header>
         <pre id="error-body"></pre>
-        <button type="submit" class="outline">Close</button>
       </form>
     </dialog>
     <script type="module" src="/src/main.ts"></script>

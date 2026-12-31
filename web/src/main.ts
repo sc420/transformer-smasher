@@ -2,8 +2,15 @@ import "@knadh/oat/oat.min.css";
 import "@knadh/oat/oat.min.js";
 import "./style.css";
 import { loadModelConfig, type ModelConfig } from "./model/config";
-import { MAX_NEW_TOKENS, SmashModel } from "./model";
+import { cacheIsEmpty, clearModelCache } from "./model/cache";
+import { SmashModel } from "./model";
+import { MODEL_DIRS } from "./model_source";
 import { BASELINE_PROMPTS, DEFAULT_PROMPT } from "./prompts";
+import {
+  clampMaxNewTokens,
+  defaultSettings,
+  type Settings,
+} from "./settings";
 import {
   healthyNumber,
   healthySmash,
@@ -36,12 +43,14 @@ import { applyRandomSmash } from "./random_smash";
 import { banWords, bannedTokenIds, loadTokenizer, type ChatTokenizer } from "./tokenizer";
 import { drawInspector, refreshInspectorLooks } from "./ui/inspector";
 import {
+  formatAnswer,
   showEmpty,
   showText,
   statsLabel,
   HEALTHY_EMPTY,
   SMASHED_EMPTY,
 } from "./ui/output";
+import { fillSettings, settingsPanel } from "./ui/settings";
 import { drawLlmStack } from "./ui/llm_stack";
 
 const statusEl = document.querySelector<HTMLParagraphElement>("#status")!;
@@ -49,8 +58,7 @@ const errorDetailsEl = document.querySelector<HTMLButtonElement>("#error-details
 const errorDialogEl = document.querySelector<HTMLDialogElement>("#error-dialog")!;
 const errorBodyEl = document.querySelector<HTMLPreElement>("#error-body")!;
 const settingsEl = document.querySelector<HTMLButtonElement>("#settings")!;
-const settingsDialogEl = document.querySelector<HTMLDialogElement>("#settings-dialog")!;
-const maxTokensEl = document.querySelector<HTMLInputElement>("#max-tokens")!;
+const settingsUi = settingsPanel();
 const presetMenuEl = document.querySelector<HTMLMenuElement>("#preset-menu")!;
 const promptEl = document.querySelector<HTMLTextAreaElement>("#prompt")!;
 const randomSmashEl = document.querySelector<HTMLButtonElement>("#random-smash")!;
@@ -63,6 +71,16 @@ const smashedStatsEl = document.querySelector<HTMLParagraphElement>("#smashed-st
 const llmStackEl = document.querySelector<HTMLDivElement>("#llm-stack")!;
 const inspectorEl = document.querySelector<HTMLElement>("#inspector")!;
 
+type ShownAnswer = {
+  text: string;
+  ids: number[];
+};
+
+type HealthyAnswer = ShownAnswer & {
+  prompt: string;
+  maxNewTokens: number;
+};
+
 for (const prompt of BASELINE_PROMPTS) {
   const item = document.createElement("button");
   item.type = "button";
@@ -72,6 +90,7 @@ for (const prompt of BASELINE_PROMPTS) {
   item.addEventListener("click", () => {
     promptEl.value = prompt;
     presetMenuEl.hidePopover();
+    abortAndClearOutputs();
     draw();
   });
   presetMenuEl.append(item);
@@ -79,47 +98,87 @@ for (const prompt of BASELINE_PROMPTS) {
 promptEl.value = DEFAULT_PROMPT;
 
 const model = new SmashModel();
+const webgpuOk = Boolean(navigator.gpu);
 let tokenizer: ChatTokenizer | null = null;
 let config: ModelConfig | null = null;
 let smash: Smash | null = null;
 let selection: Selection = selectLayer(0);
-let modelReady = false;
-let maxNewTokens = MAX_NEW_TOKENS;
+let settings: Settings = defaultSettings();
 let randomClicks = 0;
 let running = false;
-let healthyAnswer: { prompt: string; maxNewTokens: number; text: string } | null = null;
+let runKind: "random" | "smash" | null = null;
+let runId = 0;
+let abort: AbortController | null = null;
+let cacheEmpty = true;
+let healthyAnswer: HealthyAnswer | null = null;
+let healthyShown: ShownAnswer | null = null;
+let smashedShown: ShownAnswer | null = null;
 
 promptEl.addEventListener("input", () => {
+  abortAndClearOutputs();
   draw();
 });
 promptEl.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
     event.preventDefault();
-    smashEl.click();
+    if (!running) {
+      smashEl.click();
+    }
   }
 });
 randomSmashEl.addEventListener("click", () => {
+  if (running && runKind === "random") {
+    stopRun();
+    return;
+  }
   void runRandomSmash();
 });
 smashEl.addEventListener("click", () => {
+  if (running && runKind === "smash") {
+    stopRun();
+    return;
+  }
   void runSmash();
 });
 clearAllEl.addEventListener("click", () => {
   clearAll();
 });
 settingsEl.addEventListener("click", () => {
-  settingsDialogEl.showModal();
+  fillSettings(settingsUi, settings, cacheEmpty);
+  settingsUi.dialog.showModal();
 });
-maxTokensEl.addEventListener("change", () => {
-  maxNewTokens = clampMaxTokens(maxTokensEl.value);
-  maxTokensEl.value = String(maxNewTokens);
-  healthyAnswer = null;
+settingsUi.maxTokens.addEventListener("change", () => {
+  settings.maxNewTokens = clampMaxNewTokens(settingsUi.maxTokens.value);
+  settingsUi.maxTokens.value = String(settings.maxNewTokens);
+  abortAndClearOutputs();
+});
+settingsUi.showTokenIds.addEventListener("change", () => {
+  settings.showTokenIds = settingsUi.showTokenIds.checked;
+  redrawAnswers();
+});
+settingsUi.reset.addEventListener("click", () => {
+  settings = defaultSettings();
+  fillSettings(settingsUi, settings, cacheEmpty);
+  abortAndClearOutputs();
+});
+settingsUi.clearCache.addEventListener("click", () => {
+  void clearDownloadedModels();
 });
 errorDetailsEl.addEventListener("click", () => {
   errorDialogEl.showModal();
 });
 healthyStatsEl.addEventListener("click", openSettingsFromStats);
 smashedStatsEl.addEventListener("click", openSettingsFromStats);
+for (const dialog of document.querySelectorAll<HTMLDialogElement>("dialog")) {
+  dialog.querySelector(".dialog-close")?.addEventListener("click", () => {
+    dialog.close();
+  });
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) {
+      dialog.close();
+    }
+  });
+}
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") {
     return;
@@ -310,68 +369,112 @@ async function runRandomSmash(): Promise<void> {
   smash = next.smash;
   selection = next.selection;
   draw();
-  await runOutputs();
+  await runOutputs("random");
 }
 
 async function runSmash(): Promise<void> {
   if (!canRun() || isHealthy(currentSmash())) {
     return;
   }
-  await runOutputs();
+  await runOutputs("smash");
 }
 
-async function runOutputs(): Promise<void> {
+async function runOutputs(kind: "random" | "smash"): Promise<void> {
   if (!tokenizer || !config) {
     return;
   }
-  running = true;
-  syncRunButtons();
-  syncClearAll();
-  setStatus("Running...");
+  const id = beginRun(kind);
   try {
-    await ensureHealthyOutput();
-    await writeGenerated(smashedOutputEl, smashedStatsEl, currentSmash());
-    setStatus("Ready");
+    await ensureModel(id);
+    if (!isCurrent(id)) {
+      return;
+    }
+    setStatus("Running...");
+    const healthy = await ensureHealthyOutput(id);
+    if (!isCurrent(id) || healthy.stopped) {
+      return;
+    }
+    const smashed = await writeGenerated(
+      smashedOutputEl,
+      smashedStatsEl,
+      currentSmash(),
+      id,
+    );
+    if (!isCurrent(id)) {
+      return;
+    }
+    smashedShown = { text: smashed.text, ids: smashed.ids };
+    if (!smashed.stopped) {
+      setStatus(model.loaded ? "Ready" : "");
+    }
   } catch (error) {
-    showError(error);
+    if (isCurrent(id) && !isAbort(error)) {
+      showError(error);
+    }
   } finally {
-    running = false;
-    syncRunButtons();
-    syncClearAll();
+    if (isCurrent(id)) {
+      endRun();
+    }
   }
 }
 
-async function ensureHealthyOutput(): Promise<void> {
+async function ensureModel(id: number): Promise<void> {
+  if (!config || model.loaded) {
+    return;
+  }
+  await model.load(config, setStatus, abort?.signal);
+  if (!isCurrent(id)) {
+    return;
+  }
+  cacheEmpty = await cacheIsEmpty(MODEL_DIRS.onnxDir);
+  fillSettings(settingsUi, settings, cacheEmpty);
+}
+
+async function ensureHealthyOutput(id: number): Promise<{ stopped: boolean }> {
   const prompt = promptEl.value;
   if (
     healthyAnswer &&
     healthyAnswer.prompt === prompt &&
-    healthyAnswer.maxNewTokens === maxNewTokens &&
-    healthyAnswer.text !== ""
+    healthyAnswer.maxNewTokens === settings.maxNewTokens
   ) {
-    showText(outputEl, healthyAnswer.text);
-    return;
+    healthyShown = { text: healthyAnswer.text, ids: healthyAnswer.ids };
+    showAnswer(outputEl, healthyShown);
+    return { stopped: false };
   }
-  const text = await writeGenerated(
+  const result = await writeGenerated(
     outputEl,
     healthyStatsEl,
     healthySmash(currentSmash().attnScale.length),
+    id,
   );
-  healthyAnswer = { prompt, maxNewTokens, text };
+  if (!isCurrent(id)) {
+    return { stopped: true };
+  }
+  healthyShown = { text: result.text, ids: result.ids };
+  if (!result.stopped && result.text !== "") {
+    healthyAnswer = {
+      prompt,
+      maxNewTokens: settings.maxNewTokens,
+      text: result.text,
+      ids: result.ids,
+    };
+  }
+  return { stopped: result.stopped };
 }
 
 async function writeGenerated(
   box: HTMLDivElement,
   statsEl: HTMLParagraphElement,
   runSmashState: Smash,
-): Promise<string> {
+  id: number,
+): Promise<{ text: string; ids: number[]; stopped: boolean }> {
   if (!tokenizer || !config) {
-    return "";
+    return { text: "", ids: [], stopped: true };
   }
   showText(box, "");
   statsEl.textContent = "";
   const started = performance.now();
-  const text = await model.generate(
+  const result = await model.generate(
     tokenizer,
     promptEl.value,
     packFeeds(runSmashState),
@@ -379,34 +482,82 @@ async function writeGenerated(
       banned: bannedTokenIds(tokenizer.banLists, runSmashState.bans, config.eosTokenIds),
       nthBest: runSmashState.nthBest,
     },
-    (partial, tokens) => {
-      showText(box, partial);
+    (partial, tokens, ids) => {
+      if (!isCurrent(id)) {
+        return;
+      }
+      const shown = { text: partial, ids: [...ids] };
+      rememberShown(box, shown);
+      showAnswer(box, shown);
       writeStats(statsEl, tokens, started);
     },
-    maxNewTokens,
+    settings.maxNewTokens,
+    abort?.signal,
   );
-  showText(box, text);
-  return text;
+  if (isCurrent(id)) {
+    const shown = { text: result.text, ids: result.ids };
+    rememberShown(box, shown);
+    showAnswer(box, shown);
+  }
+  return result;
+}
+
+function rememberShown(box: HTMLDivElement, answer: ShownAnswer): void {
+  if (box === outputEl) {
+    healthyShown = answer;
+    return;
+  }
+  smashedShown = answer;
+}
+
+function showAnswer(box: HTMLDivElement, answer: ShownAnswer): void {
+  showText(box, formatAnswer(answer.text, answer.ids, settings.showTokenIds));
+}
+
+function redrawAnswers(): void {
+  if (healthyShown) {
+    showAnswer(outputEl, healthyShown);
+  }
+  if (smashedShown) {
+    showAnswer(smashedOutputEl, smashedShown);
+  }
 }
 
 function writeStats(statsEl: HTMLParagraphElement, tokens: number, started: number): void {
   const seconds = Math.max((performance.now() - started) / 1000, 0.001);
-  statsEl.innerHTML = statsLabel(tokens, tokens / seconds, tokens >= maxNewTokens);
+  statsEl.innerHTML = statsLabel(tokens, tokens / seconds, tokens >= settings.maxNewTokens);
 }
 
 function openSettingsFromStats(event: Event): void {
   if ((event.target as HTMLElement).closest("[data-open-settings]")) {
-    settingsDialogEl.showModal();
+    fillSettings(settingsUi, settings, cacheEmpty);
+    settingsUi.dialog.showModal();
   }
 }
 
 function canRun(): boolean {
-  return modelReady && !running && promptEl.value.trim() !== "";
+  return webgpuOk && Boolean(config && tokenizer && smash) && !running && promptEl.value.trim() !== "";
 }
 
 function syncRunButtons(): void {
   const ready = canRun();
   const healthy = smash === null || isHealthy(smash);
+  if (running && runKind === "random") {
+    randomSmashEl.disabled = false;
+    randomSmashEl.textContent = "Stop";
+    smashEl.disabled = true;
+    smashEl.textContent = "Smash";
+    return;
+  }
+  if (running && runKind === "smash") {
+    smashEl.disabled = false;
+    smashEl.textContent = "Stop";
+    randomSmashEl.disabled = true;
+    randomSmashEl.textContent = "Random smash";
+    return;
+  }
+  randomSmashEl.textContent = "Random smash";
+  smashEl.textContent = "Smash";
   randomSmashEl.disabled = !ready;
   smashEl.disabled = !ready || healthy;
 }
@@ -422,9 +573,77 @@ function clearAll(): void {
     return;
   }
   smash = healthySmash(config.numLayers);
+  smashedShown = null;
   showEmpty(smashedOutputEl, SMASHED_EMPTY);
   smashedStatsEl.textContent = "";
   draw();
+}
+
+function clearOutputs(): void {
+  healthyAnswer = null;
+  healthyShown = null;
+  smashedShown = null;
+  showEmpty(outputEl, HEALTHY_EMPTY);
+  showEmpty(smashedOutputEl, SMASHED_EMPTY);
+  healthyStatsEl.textContent = "";
+  smashedStatsEl.textContent = "";
+}
+
+function abortAndClearOutputs(): void {
+  if (running) {
+    invalidateRun();
+    endRun();
+    setStatus(model.loaded ? "Ready" : "");
+  }
+  clearOutputs();
+}
+
+function beginRun(kind: "random" | "smash"): number {
+  invalidateRun();
+  abort = new AbortController();
+  running = true;
+  runKind = kind;
+  syncRunButtons();
+  syncClearAll();
+  return runId;
+}
+
+function stopRun(): void {
+  if (!running) {
+    return;
+  }
+  invalidateRun();
+  endRun();
+  setStatus(model.loaded ? "Ready" : "");
+}
+
+function invalidateRun(): void {
+  abort?.abort();
+  abort = null;
+  runId += 1;
+}
+
+function endRun(): void {
+  running = false;
+  runKind = null;
+  abort = null;
+  syncRunButtons();
+  syncClearAll();
+}
+
+function isCurrent(id: number): boolean {
+  return id === runId;
+}
+
+function isAbort(error: unknown): boolean {
+  return error instanceof DOMException && error.name === "AbortError";
+}
+
+async function clearDownloadedModels(): Promise<void> {
+  await clearModelCache();
+  cacheEmpty = true;
+  fillSettings(settingsUi, settings, cacheEmpty);
+  setStatus("Cache cleared");
 }
 
 function setStatus(text: string): void {
@@ -452,26 +671,22 @@ function currentSmash(): Smash {
   return smash;
 }
 
-function clampMaxTokens(raw: string): number {
-  const value = healthyNumber(raw, MAX_NEW_TOKENS);
-  return Math.min(2048, Math.max(1, Math.round(value)));
-}
-
 async function start(): Promise<void> {
   try {
-    setStatus("Loading model files...");
+    setStatus("Starting...");
     config = await loadModelConfig();
     smash = healthySmash(config.numLayers);
     tokenizer = await loadTokenizer(config);
+    cacheEmpty = await cacheIsEmpty(MODEL_DIRS.onnxDir);
+    fillSettings(settingsUi, settings, cacheEmpty);
     draw();
-    await model.load(config, (text) => {
-      setStatus(text === "Model ready." ? "Ready" : "Loading model...");
-    });
-    modelReady = true;
-    syncRunButtons();
-    setStatus("Ready");
+    if (!webgpuOk) {
+      throw new Error("WebGPU is not available in this browser.");
+    }
+    setStatus("");
   } catch (error) {
     showError(error);
+    syncRunButtons();
   }
 }
 

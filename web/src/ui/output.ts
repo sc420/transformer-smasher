@@ -12,6 +12,17 @@ export function statsLabel(tokens: number, tokPerSec: number, maxed: boolean): s
   return `${speed} · ${count} <button type="button" class="text-trigger" data-open-settings title="Open Settings to raise Max new tokens" data-tooltip-placement="left">(max)</button>`;
 }
 
+export function formatAnswer(
+  text: string,
+  ids: readonly number[],
+  showTokenIds: boolean,
+): string {
+  if (!showTokenIds) {
+    return text;
+  }
+  return `${text}\n\nToken IDs: [${ids.join(", ")}]`;
+}
+
 export function showEmpty(box: HTMLElement, text: string): void {
   box.textContent = text;
   box.classList.add("placeholder");

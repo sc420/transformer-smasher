@@ -8,12 +8,13 @@ import {
   PACKED_SMASH_INPUTS,
   type SmashFeeds,
 } from "./model/feeds";
+import { cacheHasModel, downloadLabel, loadModelBytes } from "./model/cache";
 import { lastTokenLogits, pickNextToken } from "./model/logits";
 import { MODEL_DIRS } from "./model_source";
+import { DEFAULT_MAX_NEW_TOKENS } from "./settings";
 import type { ChatTokenizer } from "./tokenizer";
 
 const MODEL_DIR = MODEL_DIRS.onnxDir;
-export const MAX_NEW_TOKENS = 256;
 export const ALL_TOKENS_BANNED = "All tokens banned";
 
 export type PickOptions = {
@@ -23,23 +24,50 @@ export type PickOptions = {
 
 type DecodeOutputs = ort.InferenceSession.OnnxValueMapType;
 
+export type GenerateResult = {
+  text: string;
+  ids: number[];
+  stopped: boolean;
+};
+
 export class SmashModel {
   private session: ort.InferenceSession | null = null;
   private config: ModelConfig | null = null;
 
-  async load(config: ModelConfig, onStatus: (text: string) => void): Promise<void> {
+  get loaded(): boolean {
+    return this.session !== null && this.config !== null;
+  }
+
+  async load(
+    config: ModelConfig,
+    onStatus: (text: string) => void,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    if (this.loaded) {
+      return;
+    }
     if (!navigator.gpu) {
       throw new Error("WebGPU is not available in this browser.");
     }
-    onStatus("Loading ONNX on WebGPU...");
-    this.session = await ort.InferenceSession.create(`${MODEL_DIR}/model.onnx`, {
+    const cached = await cacheHasModel(MODEL_DIR);
+    const bytes = await loadModelBytes(
+      MODEL_DIR,
+      (progress) => {
+        if (!cached) {
+          onStatus(downloadLabel(progress.loaded, progress.total));
+        }
+      },
+      signal,
+    );
+    throwIfAborted(signal);
+    onStatus("Creating the WebGPU session");
+    this.session = await ort.InferenceSession.create(bytes.onnx, {
       executionProviders: ["webgpu"],
-      externalData: [{ path: "model.onnx.data", data: `${MODEL_DIR}/model.onnx.data` }],
+      externalData: [{ path: "model.onnx.data", data: bytes.data }],
       preferredOutputLocation: gpuCacheOutputs(config.numLayers),
     });
     checkSessionLayout(config, this.session.inputMetadata, this.session.outputMetadata);
     this.config = config;
-    onStatus("Model ready.");
   }
 
   async generate(
@@ -47,9 +75,10 @@ export class SmashModel {
     prompt: string,
     smash: SmashFeeds,
     pick: PickOptions,
-    onToken: (text: string, tokens: number) => void,
-    maxNewTokens = MAX_NEW_TOKENS,
-  ): Promise<string> {
+    onToken: (text: string, tokens: number, ids: readonly number[]) => void,
+    maxNewTokens = DEFAULT_MAX_NEW_TOKENS,
+    signal?: AbortSignal,
+  ): Promise<GenerateResult> {
     const { session, config } = this.requireLoaded();
     const eosTokenIds = new Set(config.eosTokenIds);
     const smashInputs = smashTensors(smash);
@@ -59,13 +88,19 @@ export class SmashModel {
 
     try {
       for (let step = 0; step < maxNewTokens; step += 1) {
+        if (signal?.aborted) {
+          return stoppedResult(tokenizer, generated);
+        }
         const outputs = await runDecodeStep(session, ids, past, smashInputs);
         const nextId = pickGeneratedId(outputs, pick);
         past = takePresentAsPast(past, outputs, config.numLayers);
 
+        if (signal?.aborted) {
+          return stoppedResult(tokenizer, generated);
+        }
         if (nextId === null) {
-          onToken(ALL_TOKENS_BANNED, generated.length);
-          return ALL_TOKENS_BANNED;
+          onToken(ALL_TOKENS_BANNED, generated.length, generated);
+          return { text: ALL_TOKENS_BANNED, ids: generated.slice(), stopped: false };
         }
         if (eosTokenIds.has(nextId)) {
           break;
@@ -73,9 +108,13 @@ export class SmashModel {
 
         generated.push(nextId);
         ids = [nextId];
-        onToken(tokenizer.decode(generated), generated.length);
+        onToken(tokenizer.decode(generated), generated.length, generated);
       }
-      return tokenizer.decode(generated);
+      return {
+        text: tokenizer.decode(generated),
+        ids: generated.slice(),
+        stopped: false,
+      };
     } finally {
       disposeTensors(past);
       disposeTensors(smashInputs);
@@ -190,6 +229,20 @@ function disposeTensors(tensors: Record<string, ort.Tensor>): void {
 
 function pastLength(past: Record<string, ort.Tensor>): number {
   return past["past_key_values.0.key"].dims[2];
+}
+
+function stoppedResult(tokenizer: ChatTokenizer, generated: number[]): GenerateResult {
+  return {
+    text: tokenizer.decode(generated),
+    ids: generated.slice(),
+    stopped: true,
+  };
+}
+
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) {
+    throw new DOMException("The run was stopped.", "AbortError");
+  }
 }
 
 function smashTensors(feeds: SmashFeeds): Record<string, ort.Tensor> {

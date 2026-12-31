@@ -127,6 +127,14 @@ body {
   flex-wrap: wrap;
 }
 
+#random-smash {
+  min-width: 8.6rem; /* keep Random smash width when the label becomes Stop */
+}
+
+#smash {
+  min-width: 5.1rem; /* keep Smash width when the label becomes Stop */
+}
+
 #status {
   margin-inline-start: auto;
   margin-block: 0;
@@ -167,7 +175,7 @@ body {
 
 #settings {
   align-self: flex-end;
-  height: 2.4375rem; /* Oat select height */
+  height: 2.4375rem; /* match the Oat select next to it */
 }
 
 #error-details {
@@ -233,7 +241,7 @@ body {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 6px; /* design 6px gap between rows */
+  gap: 6px; /* design wants 6px between rows */
 }
 
 /* Inspector */
@@ -283,7 +291,7 @@ body {
 
 .inspector-main,
 .advanced {
-  gap: 12px; /* design 12px gap */
+  gap: 12px; /* design wants 12px gaps */
 }
 
 .advanced {
@@ -295,7 +303,7 @@ body {
 .scale-row {
   display: flex;
   flex-direction: column;
-  gap: 12px; /* design 12px gap */
+  gap: 12px; /* design wants 12px gaps */
   margin: 0;
 }
 
@@ -316,7 +324,7 @@ body {
 .ban-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(max(11rem, calc((100% - var(--space-3)) / 2)), 1fr));
-  gap: 12px var(--space-3); /* design 12px gap */
+  gap: 12px var(--space-3); /* design wants 12px gaps */
 }
 
 .ban-grid label {
@@ -373,7 +381,7 @@ body {
   accent-color: var(--smash);
 }
 
-@container (max-width: 480px) { /* design inspector narrower than 480px */
+@container (max-width: 480px) { /* design stacks the inspector under 480px */
 
   .inspector-body {
     grid-template-columns: 1fr;
@@ -411,7 +419,7 @@ body {
 }
 
 .llm-stack .rail::before {
-  top: -3px;
+  top: -3px; /* stretch into the 6px gap so the spine doesn't break */
   bottom: -3px;
 }
 
@@ -430,7 +438,7 @@ body {
 .dot {
   position: relative;
   z-index: 1;
-  width: 0.55rem;
+  width: 0.55rem; /* spine dot */
   height: 0.55rem;
   border: 1.5px solid var(--muted-foreground);
   border-radius: var(--radius-full);
@@ -516,7 +524,7 @@ body {
   display: grid;
   grid-template-columns: max-content max-content;
   grid-auto-rows: var(--row-height);
-  column-gap: 0.85rem;
+  column-gap: 0.85rem; /* spine column to branch column */
 }
 
 .block .node {
@@ -552,18 +560,18 @@ body {
 }
 
 .join-out::after {
-  left: calc(50% + 0.28rem);
+  left: calc(50% + 0.28rem); /* dot edge */
   right: -0.85rem;
 }
 
 .block .join-back:not(.branch-end)::after {
-  left: calc(50% + 0.6rem);
+  left: calc(50% + 0.6rem); /* plus edge */
   right: -0.85rem;
 }
 
 .block .spine-cell.rail-start .rail::before,
 .head-graph .rail-start .rail::before {
-  top: -9px;
+  top: -9px; /* mini-graph stub */
 }
 
 .block .spine-cell.rail-end .rail::before,
@@ -573,7 +581,7 @@ body {
 
 .join-in::after {
   left: -0.85rem;
-  width: calc(0.85rem + var(--rail-width) / 2 - 0.28rem);
+  width: calc(0.85rem + var(--rail-width) / 2 - 0.28rem); /* stop at the dot */
 }
 
 .branch-end.join-back::after {
@@ -584,7 +592,7 @@ body {
 /* Dialogs */
 
 dialog {
-  width: min(28rem, calc(100vw - 2rem)); /* design max 28rem wide */
+  width: min(28rem, calc(100vw - 2rem)); /* design caps the dialog at 28rem */
   padding: var(--space-4);
   border: 1px solid var(--border);
   border-radius: var(--radius-medium);
@@ -598,9 +606,54 @@ dialog form {
   gap: var(--space-3);
 }
 
+.dialog-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0; /* remove padding Oat adds */
+  overflow: visible;
+}
+
 dialog h2 {
   margin: 0;
   font-size: var(--text-4);
+}
+
+.dialog-close {
+  position: relative;
+  appearance: none;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.dialog-close::before {
+  content: "";
+  position: absolute;
+  inset: -0.55rem;
+}
+
+.dialog-close svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.dialog-close:hover {
+  color: var(--foreground);
 }
 
 #error-body {
@@ -613,7 +666,7 @@ dialog h2 {
 
 /* Phone */
 
-@media (max-width: 767px) { /* same breakpoint as main.ts */
+@media (max-width: 767px) { /* same phone breakpoint as main.ts */
 
   html,
   body,
@@ -663,11 +716,20 @@ dialog h2 {
   }
 
   .output {
-    max-height: 8lh; /* design max 8 rows */
+    max-height: 8lh; /* design caps phone outputs at 8 rows */
     overflow: auto;
   }
 
   .inspector-body {
     grid-template-columns: 1fr;
+  }
+
+  #settings-dialog {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
   }
 }

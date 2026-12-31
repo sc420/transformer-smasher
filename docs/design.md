@@ -11,7 +11,7 @@
 
 ### 1.2 AI beginners
 
-1. Pick a Prompt preset, or type a prompt.
+1. Pick from Prompt presets, or type a prompt.
 2. Click a layer or the Final RMSNorm + LM head. Hit a Quick action, or use Advanced.
 3. Hit **Smash**. Compare the two outputs.
 
@@ -102,11 +102,11 @@ Inspector
 | Prompt presets | Dropdown of built-in [proposal](./proposal.md) questions. Pick fills the prompt and clears outputs                                                               |
 | Random smash   | Clear smashes, apply one pool smash, select it, then run. Filled accent                                                                                          |
 | Smash          | Run with the current smashes. Enabled after a smash. Filled accent                                                                                               |
-| Stop           | Halt generation. Shown text stays. Clicked run button becomes **Stop**. The other run button disables                                                            |
+| Stop           | Halt generation. Shown text stays. Clicked run button becomes **Stop** and keeps its width. The other run button disables                                        |
 | Clear all      | Restore healthy smashes. Clear **Smashed output** only. Buttons return to first paint. `Clear all (3)` when three inner nodes are smashed                        |
 | Healthy output | Streamed healthy answer. Token IDs when **Show token IDs** is on. Empty: `Hit Random smash to see the baseline answer`                                           |
 | Smashed output | Streamed smashed answer. Token IDs when **Show token IDs** is on. Empty: `Apply a smash or hit Random smash to compare`                                          |
-| Output stats   | Right of each output label. `18.4 tok/s · 42 tok`. At the cap, `256 tok (max)`. `(max)` opens Settings                                                           |
+| Output stats   | Right of each output label. `18.4 tok/s · 42 tok`. At the cap, `18.4 tok/s · 256 tok (max)`. `(max)` opens Settings                                              |
 | Status line    | Load stage, ready, running, or the error message. See **5. Progress and cache**                                                                                  |
 | Error details  | After an error. Opens the message and stack. Also writes the console                                                                                             |
 
@@ -130,7 +130,7 @@ Use a Python / Hugging Face list. That is the format experts already read. The o
 
 While tokens stream, the box follows the bottom only if the reader is already near the bottom. If they scroll up, the box stays where they left it.
 
-Live numbers use tabular figures, so `Downloading 123 / 1100 MB`, `18.4 tok/s`, and `54 tokens × 2048` keep a steady width as digits change.
+Live numbers use tabular figures, so `Downloading 123 / 1100 MB · 11%`, `18.4 tok/s`, and `54 tokens × 2048` keep a steady width as digits change.
 
 ### 3.4 Run rules
 
@@ -168,6 +168,7 @@ In-page overlay. Desktop dialog, phone sheet.
 
 | Setting                 | Default | Does                                                                                                                                                  |
 | :---------------------- | :------ | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Close                   | -       | × in the header, flush with the title row. Backdrop click and Escape also close                                                                       |
 | Max new tokens          | `256`   | Range `1` to `2048`. Change clears both outputs. Generation stops at this cap. `(max)` opens this panel                                               |
 | Show token IDs          | Off     | Shows `Token IDs:` under each output. Toggle updates answers already on the page                                                                      |
 | Reset settings          | -       | Restores this panel. Leaves smash state and cache. Clears both outputs                                                                                |
@@ -179,7 +180,7 @@ Download and load stay lazy until the first **Smash** or **Random smash**.
 
 | Status line    | Show                                                                               |
 | :------------- | :--------------------------------------------------------------------------------- |
-| Downloading    | `Downloading 123 / 1100 MB` plus percent                                           |
+| Downloading    | `Downloading 123 / 1100 MB · 11%`                                                  |
 | Session        | `Creating the WebGPU session`                                                      |
 | Ready          | `Ready`                                                                            |
 | Missing WebGPU | The error message, smash buttons stay disabled. **Error details** opens the dialog |
