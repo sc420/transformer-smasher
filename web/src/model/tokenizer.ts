@@ -1,6 +1,6 @@
 import { Template } from "@huggingface/jinja";
 import { Tokenizer } from "@huggingface/tokenizers";
-import { fetchModelJson, type ModelConfig } from "./model/config";
+import { fetchModelJson, type ModelConfig } from "./config";
 
 const DIGITS = "0123456789";
 const VOWELS = /[aeiou]/i;

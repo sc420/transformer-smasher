@@ -9,7 +9,7 @@ import {
   type Selection,
   type Smash,
 } from "../state";
-import { banWords } from "../tokenizer";
+import { banWords } from "../model/tokenizer";
 import { lookClass, pillButton, plusMark, rail, readOnlyNode, stackRow } from "./graph";
 
 export type InspectorView = {

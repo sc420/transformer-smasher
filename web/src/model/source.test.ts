@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { requireModel } from "./model/model_list";
-import { modelDirs } from "./model_source";
+import { requireModel } from "./model_list";
+import { modelDirs } from "./source";
 
 const llama = requireModel("llama-1b");
 const qwen = requireModel("qwen2.5-1.5b");

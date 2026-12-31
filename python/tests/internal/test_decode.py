@@ -2,9 +2,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from transformer_smasher.internal.decode import encode_prompt
 from transformer_smasher.internal.load import load_tokenizer
 from transformer_smasher.internal.models import LLAMA_1B
+from transformer_smasher.internal.onnx_decode import encode_prompt
 from transformer_smasher.internal.paths import base_dir
 
 

@@ -2,15 +2,15 @@ import * as ort from "onnxruntime-web/webgpu";
 import {
   checkSessionLayout,
   type ModelConfig,
-} from "./model/config";
+} from "./config";
 import {
   FINAL_NORM_INPUT,
   PACKED_SMASH_INPUTS,
   type SmashFeeds,
-} from "./model/feeds";
-import { cacheHasModel, downloadLabel, loadModelBytes } from "./model/cache";
-import { lastTokenLogits, pickNextToken } from "./model/logits";
-import { DEFAULT_MAX_NEW_TOKENS } from "./settings";
+} from "./feeds";
+import { cacheHasModel, downloadLabel, loadModelBytes } from "./cache";
+import { lastTokenLogits, pickNextToken } from "./logits";
+import { DEFAULT_MAX_NEW_TOKENS } from "../settings";
 import type { ChatTokenizer } from "./tokenizer";
 
 export const ALL_TOKENS_BANNED = "All tokens banned";

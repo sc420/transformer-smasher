@@ -1,4 +1,4 @@
-import type { BuiltinModel } from "./model/model_list";
+import type { BuiltinModel } from "./model_list";
 
 export type ModelDirs = {
   onnxDir: string;

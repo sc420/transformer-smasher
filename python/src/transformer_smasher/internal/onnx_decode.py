@@ -8,10 +8,10 @@ from typing import Any, Protocol
 import numpy as np
 import numpy.typing as npt
 import onnxruntime as ort  # type: ignore[import-untyped]
+import torch
 from transformers import PreTrainedTokenizerBase
 
 from transformer_smasher.internal.constants import MAX_NEW_TOKENS
-from transformer_smasher.internal.decode import encode_prompt
 from transformer_smasher.internal.onnx_patch import PACKED_SMASH_INPUTS
 from transformer_smasher.internal.smash_feeds import healthy_smash_feeds
 
@@ -42,6 +42,23 @@ def load_patched_session(model_dir: Path) -> ort.InferenceSession:
             f"Patched ONNX is missing in {model_dir}. Run uv run export-onnx first."
         )
     return ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
+
+
+def encode_prompt(
+    tokenizer: PreTrainedTokenizerBase, prompt: str
+) -> dict[str, torch.Tensor]:
+    """Wrap a user question in the Instruct chat format and tokenize it."""
+    messages = [{"role": "user", "content": prompt}]
+    encoded = tokenizer.apply_chat_template(
+        messages,
+        add_generation_prompt=True,
+        tokenize=True,
+        return_tensors="pt",
+        return_dict=True,
+    )
+    if not isinstance(encoded, Mapping):
+        raise TypeError("Tokenizer did not return a mapping of tensors.")
+    return dict(encoded)
 
 
 def greedy_onnx_answer(

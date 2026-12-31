@@ -9,8 +9,8 @@ import {
   requireModel,
   type BuiltinModel,
 } from "./model/model_list";
-import { SmashModel } from "./model";
-import { modelDirs, type ModelDirs } from "./model_source";
+import { SmashModel } from "./model/session";
+import { modelDirs, type ModelDirs } from "./model/source";
 import { BASELINE_PROMPTS, DEFAULT_PROMPT } from "./prompts";
 import {
   clampMaxNewTokens,
@@ -46,7 +46,7 @@ import {
   type Smash,
 } from "./state";
 import { applyRandomSmash } from "./random_smash";
-import { banWords, bannedTokenIds, loadTokenizer, type ChatTokenizer } from "./tokenizer";
+import { banWords, bannedTokenIds, loadTokenizer, type ChatTokenizer } from "./model/tokenizer";
 import { drawInspector, refreshInspectorLooks } from "./ui/inspector";
 import {
   formatAnswer,

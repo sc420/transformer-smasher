@@ -1,5 +1,5 @@
 import { packSmashFeeds, type SmashFeeds } from "./model/feeds";
-import { banWords, type BanFlags } from "./tokenizer";
+import { banWords, type BanFlags } from "./model/tokenizer";
 
 export type Look = "healthy" | "smashed";
 
