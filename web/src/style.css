@@ -732,7 +732,7 @@ dialog h2 {
     max-height: none;
     min-height: 0;
     overflow: visible;
-    padding-block-end: calc(var(--space-8) + env(safe-area-inset-bottom, 0px)); /* last block, room above the phone browser bar */
+    padding-block-end: 5.5rem; /* a little extra space at bottom to avoid overlapping with phone browser bar */
   }
 
   .llm-stack {
