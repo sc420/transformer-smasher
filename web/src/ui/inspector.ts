@@ -64,6 +64,8 @@ export function refreshInspectorPart(
   view: InspectorView,
   handlers: InspectorHandlers,
 ): void {
+  const pageY = window.scrollY;
+  const paneY = root.scrollTop;
   refreshInspectorLooks(root, view.smash, view.selection);
   const shape = root.querySelector(".shape");
   if (shape) {
@@ -75,6 +77,16 @@ export function refreshInspectorPart(
   }
   advanced.innerHTML = advancedHtml(view);
   bindAdvanced(root, handlers);
+  keepScroll(root, pageY, paneY);
+}
+
+function keepScroll(root: HTMLElement, pageY: number, paneY: number): void {
+  const apply = (): void => {
+    root.scrollTop = paneY;
+    window.scrollTo(0, pageY);
+  };
+  apply();
+  requestAnimationFrame(apply); // phone browsers can move scroll again after the replace
 }
 
 function advancedHtml(view: InspectorView): string {
@@ -85,17 +97,10 @@ function advancedHtml(view: InspectorView): string {
 }
 
 function layerSizer(): string {
+  // Hidden scale row keeps layer Advanced height stable when switching nodes.
   return `
     <div class="advanced-sizer" aria-hidden="true">
-      <div class="scale-row">
-        <span class="field-label">Attention scale</span>
-        <div class="scale-controls">
-          <input type="number" step="any" value="0" tabindex="-1" />
-          <button type="button" class="outline small" tabindex="-1">Mute (0)</button>
-          <button type="button" class="outline small" tabindex="-1">Invert (-1)</button>
-          <button type="button" class="outline small" tabindex="-1">Reset</button>
-        </div>
-      </div>
+      ${scaleField("Attention scale", 1, "attn", "Multiply the attention write", false, true)}
     </div>
   `;
 }
@@ -286,17 +291,22 @@ function scaleField(
   part: "attn" | "mlp",
   title: string,
   locked: boolean,
+  reserveHeight = false,
 ): string {
-  const resetHidden = value === 1 ? "hidden" : "";
+  const resetHidden = !reserveHeight && value === 1 ? "hidden" : "";
   const lock = lockAttr(locked);
+  const inputAttrs = reserveHeight ? `tabindex="-1"` : `data-scale="${part}" ${lock}`;
+  const muteAttrs = reserveHeight ? `tabindex="-1"` : `data-chip-scale="${part}" data-value="0" ${lock}`;
+  const invertAttrs = reserveHeight ? `tabindex="-1"` : `data-chip-scale="${part}" data-value="-1" ${lock}`;
+  const resetAttrs = reserveHeight ? `tabindex="-1"` : `data-reset-scale="${part}" ${lock}`;
   return `
     <div class="scale-row ${value !== 1 ? "changed" : ""}">
       <span class="field-label" title="${title}" data-tooltip-placement="right">${label}</span>
       <div class="scale-controls">
-        <input type="number" step="any" value="${value}" data-scale="${part}" ${lock} />
-        <button type="button" class="outline small" data-chip-scale="${part}" data-value="0" ${lock}>Mute (0)</button>
-        <button type="button" class="outline small" data-chip-scale="${part}" data-value="-1" ${lock}>Invert (-1)</button>
-        <button type="button" class="outline small" data-reset-scale="${part}" ${resetHidden} ${lock}>Reset</button>
+        <input type="number" step="any" value="${value}" ${inputAttrs} />
+        <button type="button" class="outline small" ${muteAttrs}>Mute (0)</button>
+        <button type="button" class="outline small" ${invertAttrs}>Invert (-1)</button>
+        <button type="button" class="outline small" ${resetAttrs} ${resetHidden}>Reset</button>
       </div>
     </div>
   `;
