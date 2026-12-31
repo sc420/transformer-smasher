@@ -748,6 +748,10 @@ dialog h2 {
     grid-template-columns: 1fr;
   }
 
+  .advanced {
+    min-height: 4.5rem; /* keep layer Advanced height stable when switching nodes */
+  }
+
   #settings-dialog {
     width: 100vw;
     max-width: none;
