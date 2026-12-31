@@ -50,7 +50,7 @@ Model holds the title, LLM stack, and inspector. Console holds the prompt and ou
 | Console                        | Right, full height          | 50% width                                                                                      |
 | Model picker, Settings         | Right top                   | Same row. Model picker fills leftover width. Settings lines up with the select                 |
 | Prompt box, Prompt presets     | Right, under model picker   | Prompt presets is a text trigger on the Prompt label row. Prompt box is full width, 3 rows     |
-| Random smash, Smash, Clear all | Right, under prompt         | One row. Status line sits on the right edge of this row                                        |
+| Random smash, Smash, Clear all | Right, under prompt         | One row. Status line sits on the right edge, lined up with Prompt presets and output stats     |
 | Healthy output                 | Right, under buttons        | Half of leftover right height, inner scroll                                                    |
 | Smashed output                 | Right, under Healthy output | Half of leftover right height, inner scroll                                                    |
 | Settings panel                 | Overlay dialog              | Centered, max 28rem wide, inner scroll                                                         |
@@ -93,22 +93,22 @@ Inspector
 
 ### 3.2 Console
 
-| Control        | Does                                                                                                                                                                                                                           |
-| :------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Model picker   | Built-in model. Device default on first paint. Change frees the old model and resets the page                                                                                                                                  |
-| Settings       | Opens the settings panel                                                                                                                                                                                                       |
-| Settings panel | Desktop dialog, phone sheet. See **4. Settings panel**                                                                                                                                                                         |
-| Prompt box     | Default `In this story, grass is purple and the sky is green. What color is grass here?`. Edit aborts the run and clears outputs. Empty disables the run buttons. Ctrl+Enter or Cmd+Enter runs **Smash** when Smash is enabled |
-| Prompt presets | Text trigger on the Prompt label row. Opens a dropdown of built-in [proposal](./proposal.md) questions. Pick fills the prompt and clears outputs                                                                               |
-| Random smash   | Clear smashes, apply one pool smash, select it, then run. Filled accent                                                                                                                                                        |
-| Smash          | Run with the smashes currently applied. Enabled after a smash. Filled accent                                                                                                                                                   |
-| Stop           | Halt generation. Text already shown stays. Only the clicked run button becomes **Stop**. The other run button stays disabled                                                                                                   |
-| Clear all      | Restore healthy smashes. Clear **Smashed output** only. Returns the buttons to first paint. Label is `Clear all (3)` when three inner nodes are smashed                                                                        |
-| Healthy output | Streamed healthy answer. Token IDs line when **Show token IDs** is on. Empty state: `Hit Random smash to see the baseline answer`                                                                                              |
-| Smashed output | Streamed smashed answer. Token IDs line when **Show token IDs** is on. Empty state: `Apply a smash or hit Random smash to compare`                                                                                             |
-| Output stats   | Right side of each output label. `18.4 tok/s · 42 tok`. At the cap: `18.4 tok/s · 256 tok (max)`. `(max)` opens Settings                                                                                                       |
-| Status line    | Short load stage, ready, running, or the error message. Right edge of the smash button row, lined up with Prompt presets and output stats. See **5. Progress and cache**                                                       |
-| Error details  | Shown after an error. Opens a dialog with the message and stack. The same error is also written to the console                                                                                                                 |
+| Control        | Does                                                                                                                                                             |
+| :------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Model picker   | Device default on first paint. Change frees the old model and resets the page                                                                                    |
+| Settings       | Opens the settings panel                                                                                                                                         |
+| Settings panel | See **4. Settings panel**                                                                                                                                        |
+| Prompt box     | Default `In this story, grass is purple and the sky is green. What color is grass here?`. Edit aborts the run and clears outputs. Empty disables the run buttons |
+| Prompt presets | Dropdown of built-in [proposal](./proposal.md) questions. Pick fills the prompt and clears outputs                                                               |
+| Random smash   | Clear smashes, apply one pool smash, select it, then run. Filled accent                                                                                          |
+| Smash          | Run with the current smashes. Enabled after a smash. Filled accent                                                                                               |
+| Stop           | Halt generation. Shown text stays. Clicked run button becomes **Stop**. The other run button disables                                                            |
+| Clear all      | Restore healthy smashes. Clear **Smashed output** only. Buttons return to first paint. `Clear all (3)` when three inner nodes are smashed                        |
+| Healthy output | Streamed healthy answer. Token IDs when **Show token IDs** is on. Empty: `Hit Random smash to see the baseline answer`                                           |
+| Smashed output | Streamed smashed answer. Token IDs when **Show token IDs** is on. Empty: `Apply a smash or hit Random smash to compare`                                          |
+| Output stats   | Right of each output label. `18.4 tok/s · 42 tok`. At the cap, `256 tok (max)`. `(max)` opens Settings                                                           |
+| Status line    | Load stage, ready, running, or the error message. See **5. Progress and cache**                                                                                  |
+| Error details  | After an error. Opens the message and stack. Also writes the console                                                                                             |
 
 ### 3.3 Token IDs
 
@@ -166,12 +166,12 @@ Later random picks one smashable part. Attention or MLP uses mute or invert. A s
 
 In-page overlay. Desktop dialog, phone sheet.
 
-| Setting                 | Default | Does                                                                                                                                                                                         |
-| :---------------------- | :------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Max new tokens          | `256`   | Caps generation length. Range `1` to `2048`. Changing it clears both outputs. Ban EOS and smashed loops stop at this cap. The output stats `(max)` opens this panel                          |
-| Show token IDs          | Off     | Shows the `Token IDs:` line under each output. Toggling it updates answers already on the page                                                                                               |
-| Reset settings          | -       | Restores this panel. Leaves smash state and cache. Clears both outputs                                                                                                                       |
-| Clear downloaded models | -       | Deletes downloaded model files. The loaded model stays in memory. Next reload or model switch downloads again. Disabled when the cache is empty. After a clear, status shows `Cache cleared` |
+| Setting                 | Default | Does                                                                                                                                                  |
+| :---------------------- | :------ | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Max new tokens          | `256`   | Range `1` to `2048`. Change clears both outputs. Generation stops at this cap. `(max)` opens this panel                                               |
+| Show token IDs          | Off     | Shows `Token IDs:` under each output. Toggle updates answers already on the page                                                                      |
+| Reset settings          | -       | Restores this panel. Leaves smash state and cache. Clears both outputs                                                                                |
+| Clear downloaded models | -       | Deletes cached files. Loaded model stays in memory. Next reload or model switch downloads again. Disabled when cache is empty. Status `Cache cleared` |
 
 ## 5. Progress and cache
 
