@@ -2,6 +2,8 @@
 
 Smash a real LLM in the browser.
 
+![Transformer smasher](web/public/og.png)
+
 - Demo: <https://sc420.github.io/transformer-smasher/>
 - Hugging Face:
   - [SmolLM2 360M](https://huggingface.co/sc420/SmolLM2-360M-smasher-onnx)

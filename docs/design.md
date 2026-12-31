@@ -503,7 +503,7 @@ The page is a shareable link. Paste it into Discord, Slack, or X and the card sh
 | :--------------- | :----------------------------------------------------------------------------------------------- |
 | `og:title`       | `Transformer smasher`                                                                            |
 | `og:description` | A browser toy for smashing a small language model and comparing the healthy and smashed answers. |
-| `og:image`       | A clean screenshot card. Add the image when the page look settles                                |
+| `og:image`       | A 1200x630 screenshot of the smash page                                                          |
 
 ## 11. Keyboard
 
