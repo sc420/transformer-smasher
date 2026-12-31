@@ -11,6 +11,8 @@ Smash a real LLM in the browser.
 
 The page reads those Hub repos. Product notes live in `docs/`.
 
+Built with Llama.
+
 ## File structure
 
 | Path      | Does                                                           |

@@ -31,7 +31,7 @@ Model holds the title, LLM stack, and inspector. Console holds the prompt and ou
 
 ```text
 +----------------------------------+----------------------------------------------------+
-| Title  GitHub                    | [Model picker                         ] [Settings] |
+| Title  GitHub  Built with Llama  | [Model picker                         ] [Settings] |
 | LLM stack (inner scroll)         | Prompt                              Prompt presets |
 |                                  | [Prompt box]                                       |
 |                                  | [Random smash] [Smash] [Clear all]          Status |
@@ -40,26 +40,26 @@ Model holds the title, LLM stack, and inspector. Console holds the prompt and ou
 +----------------------------------+----------------------------------------------------+
 ```
 
-| Region                         | Position                    | Size                                                                                           |
-| :----------------------------- | :-------------------------- | :--------------------------------------------------------------------------------------------- |
-| Page                           | Viewport                    | `100dvh`. Each pane uses inner scroll                                                          |
-| Model                          | Left, full height           | 50% width                                                                                      |
-| Title, GitHub                  | Left top                    | One row. GitHub mark sits beside the title and opens the repo                                  |
-| LLM stack                      | Left, under Title           | Leftover left height, inner scroll                                                             |
-| Inspector                      | Left bottom, pinned         | Header row spans the inspector. Mini-graph and Advanced sit under it. Inner scroll on overflow |
-| Console                        | Right, full height          | 50% width                                                                                      |
-| Model picker, Settings         | Right top                   | Same row. Model picker fills leftover width. Settings lines up with the select                 |
-| Prompt box, Prompt presets     | Right, under model picker   | Prompt presets is a text trigger on the Prompt label row. Prompt box is full width, 3 rows     |
-| Random smash, Smash, Clear all | Right, under prompt         | One row. Status line sits on the right edge, lined up with Prompt presets and output stats     |
-| Healthy output                 | Right, under buttons        | Half of leftover right height, inner scroll                                                    |
-| Smashed output                 | Right, under Healthy output | Half of leftover right height, inner scroll                                                    |
-| Settings panel                 | Overlay dialog              | Centered, max 28rem wide, inner scroll                                                         |
-| Error details                  | Overlay dialog              | Same dialog pattern as Settings. Shows the error message and stack                             |
+| Region                         | Position                    | Size                                                                                                        |
+| :----------------------------- | :-------------------------- | :---------------------------------------------------------------------------------------------------------- |
+| Page                           | Viewport                    | `100dvh`. Each pane uses inner scroll                                                                       |
+| Model                          | Left, full height           | 50% width                                                                                                   |
+| Title, GitHub, Llama credit    | Left top                    | One row. GitHub mark sits beside the title and opens the repo. Muted `Built with Llama` sits after the mark |
+| LLM stack                      | Left, under Title           | Leftover left height, inner scroll                                                                          |
+| Inspector                      | Left bottom, pinned         | Header row spans the inspector. Mini-graph and Advanced sit under it. Inner scroll on overflow              |
+| Console                        | Right, full height          | 50% width                                                                                                   |
+| Model picker, Settings         | Right top                   | Same row. Model picker fills leftover width. Settings lines up with the select                              |
+| Prompt box, Prompt presets     | Right, under model picker   | Prompt presets is a text trigger on the Prompt label row. Prompt box is full width, 3 rows                  |
+| Random smash, Smash, Clear all | Right, under prompt         | One row. Status line sits on the right edge, lined up with Prompt presets and output stats                  |
+| Healthy output                 | Right, under buttons        | Half of leftover right height, inner scroll                                                                 |
+| Smashed output                 | Right, under Healthy output | Half of leftover right height, inner scroll                                                                 |
+| Settings panel                 | Overlay dialog              | Centered, max 28rem wide, inner scroll                                                                      |
+| Error details                  | Overlay dialog              | Same dialog pattern as Settings. Shows the error message and stack                                          |
 
 ### 2.2 Phone
 
 ```text
-Title
+Title  GitHub  Built with Llama
 [Model picker                         ] [Settings]
 Prompt                              Prompt presets
 [Prompt box]
@@ -84,12 +84,13 @@ Inspector
 
 ### 3.1 Model
 
-| Control   | Does                                                                                                   |
-| :-------- | :----------------------------------------------------------------------------------------------------- |
-| Title     | Page name `Transformer smasher`                                                                        |
-| GitHub    | Official GitHub mark beside the title. Opens `https://github.com/sc420/transformer-smasher`            |
-| LLM stack | Vertical list of the selected model. Click a smashable row to open the inspector. See **6. LLM stack** |
-| Inspector | Target name, Quick actions, mini-graph, Advanced, and shape for the selection. See **7. Inspector**    |
+| Control      | Does                                                                                                   |
+| :----------- | :----------------------------------------------------------------------------------------------------- |
+| Title        | Page name `Transformer smasher`                                                                        |
+| GitHub       | Official GitHub mark beside the title. Opens `https://github.com/sc420/transformer-smasher`            |
+| Llama credit | Muted `Built with Llama` after the GitHub mark. Stays visible for every model                          |
+| LLM stack    | Vertical list of the selected model. Click a smashable row to open the inspector. See **6. LLM stack** |
+| Inspector    | Target name, Quick actions, mini-graph, Advanced, and shape for the selection. See **7. Inspector**    |
 
 ### 3.2 Console
 
