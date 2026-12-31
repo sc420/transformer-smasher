@@ -748,10 +748,6 @@ dialog h2 {
     grid-template-columns: 1fr;
   }
 
-  .advanced {
-    min-height: 4.5rem; /* keep layer Advanced height stable when switching nodes */
-  }
-
   .ot-tooltip {
     display: none; /* hide tooltips on phone, tap should not show a clipped tooltip */
   }
