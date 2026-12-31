@@ -188,11 +188,6 @@ for (const dialog of document.querySelectorAll<HTMLDialogElement>("dialog")) {
   dialog.querySelector(".dialog-close")?.addEventListener("click", () => {
     dialog.close();
   });
-  dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) {
-      dialog.close();
-    }
-  });
 }
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") {

@@ -170,7 +170,7 @@ In-page overlay. Desktop dialog, phone sheet.
 
 | Setting                 | Default | Does                                                                                                                                                  |
 | :---------------------- | :------ | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Close                   | -       | × in the header, flush with the title row. Backdrop click and Escape also close                                                                       |
+| Close                   | -       | × in the header, flush with the title row. Escape also closes. Backdrop click leaves the dialog open                                                  |
 | Max new tokens          | `256`   | Range `1` to `2048`. Change clears both outputs. Generation stops at this cap. `(max)` opens this panel                                               |
 | Show token IDs          | Off     | Shows `Token IDs:` under each output. Toggle updates answers already on the page                                                                      |
 | Reset settings          | -       | Restores this panel. Leaves smash state and cache. Clears both outputs                                                                                |
