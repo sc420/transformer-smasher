@@ -130,7 +130,7 @@ Use a Python / Hugging Face list. That is the format experts already read. The o
 
 While tokens stream, the box follows the bottom only if the reader is already near the bottom. If they scroll up, the box stays where they left it.
 
-Live numbers use tabular figures, so `Downloading 123 / 1100 MB · 11%`, `18.4 tok/s`, and `54 tokens × 2048` keep a steady width as digits change.
+Live numbers use tabular figures, so `Downloading model 123 / 1100 MB · 11%`, `18.4 tok/s`, and `54 tokens × 2048` keep a steady width as digits change.
 
 ### 3.4 Run rules
 
@@ -180,8 +180,8 @@ Download and load stay lazy until the first **Smash** or **Random smash**.
 
 | Status line    | Show                                                                               |
 | :------------- | :--------------------------------------------------------------------------------- |
-| Starting       | `Starting...`                                                                      |
-| Downloading    | Small spinner, then `Downloading 123 / 1100 MB · 11%`                              |
+| Starting       | Small spinner, then `Starting...`                                                  |
+| Downloading    | Small spinner, then `Downloading model 123 / 1100 MB · 11%`                        |
 | Session        | Small spinner, then `Creating the WebGPU session`                                  |
 | Running        | Small spinner, then `Running...`                                                   |
 | Ready          | `Ready`                                                                            |

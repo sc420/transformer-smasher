@@ -683,6 +683,7 @@ function showError(error: unknown): void {
 
 function statusBusy(text: string): boolean {
   return (
+    text === "Starting..." ||
     text.startsWith("Downloading") ||
     text === "Creating the WebGPU session" ||
     text === "Running..."

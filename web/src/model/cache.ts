@@ -21,11 +21,11 @@ export function modelFileUrls(onnxDir: string): { onnx: string; data: string } {
 export function downloadLabel(loaded: number, total: number): string {
   const loadedMb = Math.round(loaded / 1_000_000);
   if (total <= 0) {
-    return `Downloading ${loadedMb} MB`;
+    return `Downloading model ${loadedMb} MB`;
   }
   const totalMb = Math.round(total / 1_000_000);
   const percent = Math.round((loaded / total) * 100);
-  return `Downloading ${loadedMb} / ${totalMb} MB · ${percent}%`;
+  return `Downloading model ${loadedMb} / ${totalMb} MB · ${percent}%`;
 }
 
 export function shouldCache(status: number): boolean {

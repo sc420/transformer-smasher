@@ -3,11 +3,13 @@ import { downloadLabel, modelFileUrls, shouldCache } from "./cache";
 
 describe("downloadLabel", () => {
   it("shows loaded and total MB plus percent", () => {
-    expect(downloadLabel(123_000_000, 1_100_000_000)).toBe("Downloading 123 / 1100 MB · 11%");
+    expect(downloadLabel(123_000_000, 1_100_000_000)).toBe(
+      "Downloading model 123 / 1100 MB · 11%",
+    );
   });
 
   it("shows loaded MB when the total is unknown", () => {
-    expect(downloadLabel(123_000_000, 0)).toBe("Downloading 123 MB");
+    expect(downloadLabel(123_000_000, 0)).toBe("Downloading model 123 MB");
   });
 });
 
