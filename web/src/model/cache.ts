@@ -56,15 +56,9 @@ export async function cacheHasModel(onnxDir: string): Promise<boolean> {
   return Boolean(await cache.match(urls.onnx) && await cache.match(urls.data));
 }
 
-export async function cacheIsEmpty(onnxDir: string): Promise<boolean> {
+export async function cacheIsEmpty(): Promise<boolean> {
   const cache = await caches.open(CACHE_NAME);
-  const urls = modelFileUrls(onnxDir);
-  for (const url of [urls.onnx, urls.data]) {
-    if (await cache.match(url)) {
-      return false;
-    }
-  }
-  return true;
+  return (await cache.keys()).length === 0;
 }
 
 export async function clearModelCache(): Promise<void> {

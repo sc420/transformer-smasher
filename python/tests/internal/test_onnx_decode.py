@@ -14,6 +14,7 @@ from transformer_smasher.internal.onnx_decode import (
     _present_to_past,
     greedy_onnx_answer,
     load_patched_session,
+    read_eos_ids,
     session_num_layers,
     smash_numpy_dtype,
 )
@@ -25,6 +26,8 @@ from transformer_smasher.internal.smash_feeds import (
 
 NUM_LAYERS = 16
 NUM_KV_HEADS = 8
+HEAD_DIM = 64
+EOS_IDS = frozenset({128001, 128008, 128009})
 
 
 class _Value:
@@ -52,7 +55,7 @@ class _Session:
             _Value("final_norm"),
         ]
         for layer in range(NUM_LAYERS):
-            shape = [1, NUM_KV_HEADS, "past_sequence_length", "kv_cache_dim"]
+            shape = [1, NUM_KV_HEADS, "past_sequence_length", HEAD_DIM]
             values.append(_Value(f"past_key_values.{layer}.key", shape))
             values.append(_Value(f"past_key_values.{layer}.value", shape))
         return values
@@ -101,7 +104,7 @@ def test_load_patched_session_reads_existing_files(
 
 
 def test_kv_layout_reads_layer_count_and_heads() -> None:
-    assert _kv_layout(_Session([])) == (NUM_LAYERS, NUM_KV_HEADS)
+    assert _kv_layout(_Session([])) == (NUM_LAYERS, NUM_KV_HEADS, HEAD_DIM)
     assert session_num_layers(_Session([])) == NUM_LAYERS
     assert smash_numpy_dtype(_Session([])) == np.float32
 
@@ -116,16 +119,16 @@ def test_kv_layout_missing_cache_raises() -> None:
 def test_kv_layout_dynamic_heads_raises() -> None:
     session = MagicMock()
     session.get_inputs.return_value = [
-        _Value("past_key_values.0.key", [1, "num_heads", 0, 64])
+        _Value("past_key_values.0.key", [1, "num_heads", 0, HEAD_DIM])
     ]
     with pytest.raises(TypeError, match="fixed size"):
         _kv_layout(session)
 
 
 def test_empty_past_starts_with_zero_length() -> None:
-    past = _empty_past(NUM_LAYERS, NUM_KV_HEADS)
-    assert past["past_key_values.0.key"].shape == (1, NUM_KV_HEADS, 0, 64)
-    assert past["past_key_values.15.value"].shape == (1, NUM_KV_HEADS, 0, 64)
+    past = _empty_past(NUM_LAYERS, NUM_KV_HEADS, HEAD_DIM)
+    assert past["past_key_values.0.key"].shape == (1, NUM_KV_HEADS, 0, HEAD_DIM)
+    assert past["past_key_values.15.value"].shape == (1, NUM_KV_HEADS, 0, HEAD_DIM)
 
 
 def test_present_to_past_renames_cache_tensors() -> None:
@@ -160,7 +163,9 @@ def test_greedy_onnx_answer_stops_on_eos_and_feeds_scale(
     session = _Session([3, 128009])
 
     feeds = mute_attn_layer(healthy_smash_feeds(NUM_LAYERS), 0)
-    text = greedy_onnx_answer(session, tokenizer, "hi", feeds, max_new_tokens=4)
+    text = greedy_onnx_answer(
+        session, tokenizer, "hi", EOS_IDS, feeds, max_new_tokens=4
+    )
 
     assert text == "purple"
     assert len(session.feeds) == 2
@@ -184,8 +189,33 @@ def test_greedy_onnx_answer_stops_at_max_new_tokens(
     tokenizer.decode.return_value = "ab"
     session = _Session([3, 4, 5])
 
-    text = greedy_onnx_answer(session, tokenizer, "hi", max_new_tokens=2)
+    text = greedy_onnx_answer(session, tokenizer, "hi", EOS_IDS, max_new_tokens=2)
 
     assert text == "ab"
     assert len(session.feeds) == 2
     tokenizer.decode.assert_called_once_with([3, 4], skip_special_tokens=True)
+
+
+def test_read_eos_ids_list_returns_ids(tmp_path: Path) -> None:
+    (tmp_path / "generation_config.json").write_text(
+        '{"eos_token_id": [128001, 128009]}',
+        encoding="utf-8",
+    )
+
+    assert read_eos_ids(tmp_path) == frozenset({128001, 128009})
+
+
+def test_read_eos_ids_single_id_returns_set(tmp_path: Path) -> None:
+    (tmp_path / "generation_config.json").write_text(
+        '{"eos_token_id": 151645}',
+        encoding="utf-8",
+    )
+
+    assert read_eos_ids(tmp_path) == frozenset({151645})
+
+
+def test_read_eos_ids_missing_key_raises(tmp_path: Path) -> None:
+    (tmp_path / "generation_config.json").write_text("{}", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="eos_token_id"):
+        read_eos_ids(tmp_path)

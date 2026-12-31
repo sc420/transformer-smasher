@@ -10,11 +10,9 @@ import {
 } from "./model/feeds";
 import { cacheHasModel, downloadLabel, loadModelBytes } from "./model/cache";
 import { lastTokenLogits, pickNextToken } from "./model/logits";
-import { MODEL_DIRS } from "./model_source";
 import { DEFAULT_MAX_NEW_TOKENS } from "./settings";
 import type { ChatTokenizer } from "./tokenizer";
 
-const MODEL_DIR = MODEL_DIRS.onnxDir;
 export const ALL_TOKENS_BANNED = "All tokens banned";
 
 export type PickOptions = {
@@ -40,6 +38,7 @@ export class SmashModel {
 
   async load(
     config: ModelConfig,
+    onnxDir: string,
     onStatus: (text: string) => void,
     signal?: AbortSignal,
   ): Promise<void> {
@@ -49,9 +48,9 @@ export class SmashModel {
     if (!navigator.gpu) {
       throw new Error("WebGPU is not available in this browser.");
     }
-    const cached = await cacheHasModel(MODEL_DIR);
+    const cached = await cacheHasModel(onnxDir);
     const bytes = await loadModelBytes(
-      MODEL_DIR,
+      onnxDir,
       (progress) => {
         if (!cached) {
           onStatus(downloadLabel(progress.loaded, progress.total));
@@ -68,6 +67,14 @@ export class SmashModel {
     });
     checkSessionLayout(config, this.session.inputMetadata, this.session.outputMetadata);
     this.config = config;
+  }
+
+  async unload(): Promise<void> {
+    if (this.session) {
+      await this.session.release();
+    }
+    this.session = null;
+    this.config = null;
   }
 
   async generate(

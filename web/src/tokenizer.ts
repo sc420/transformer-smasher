@@ -1,9 +1,7 @@
 import { Template } from "@huggingface/jinja";
 import { Tokenizer } from "@huggingface/tokenizers";
-import type { ModelConfig } from "./model/config";
-import { MODEL_DIRS } from "./model_source";
+import { fetchModelJson, type ModelConfig } from "./model/config";
 
-const MODEL_DIR = MODEL_DIRS.tokenizerDir;
 const DIGITS = "0123456789";
 const VOWELS = /[aeiou]/i;
 const PUNCT = /\p{P}/u;
@@ -116,22 +114,19 @@ export function bannedTokenIds(
   return banned;
 }
 
-export async function loadTokenizer(config: ModelConfig): Promise<ChatTokenizer> {
-  const tokenizerJson = await fetch(`${MODEL_DIR}/tokenizer.json`).then((res) => {
-    if (!res.ok) {
-      throw new Error("Could not load tokenizer.json");
-    }
-    return res.json();
-  });
-  const tokenizerConfig = await fetch(`${MODEL_DIR}/tokenizer_config.json`).then((res) => {
-    if (!res.ok) {
-      throw new Error("Could not load tokenizer_config.json");
-    }
-    return res.json();
-  });
-  const tokenizer = new Tokenizer(tokenizerJson, tokenizerConfig);
-  const bosToken = tokenText(tokenizerConfig.bos_token);
-  const eosToken = tokenText(tokenizerConfig.eos_token);
+export async function loadTokenizer(
+  config: ModelConfig,
+  dir: string,
+): Promise<ChatTokenizer> {
+  const tokenizerJson = await fetchModelJson(`${dir}/tokenizer.json`, "tokenizer.json");
+  const tokenizerConfig = await fetchModelJson(
+    `${dir}/tokenizer_config.json`,
+    "tokenizer_config.json",
+  );
+  const tokenizer = new Tokenizer(tokenizerJson as object, tokenizerConfig as object);
+  const configRecord = tokenizerConfig as { bos_token?: unknown; eos_token?: unknown };
+  const bosToken = tokenText(configRecord.bos_token);
+  const eosToken = tokenText(configRecord.eos_token);
   return {
     encodePrompt(prompt: string): number[] {
       const text = formatChatPrompt(config.chatTemplate, prompt, bosToken, eosToken);

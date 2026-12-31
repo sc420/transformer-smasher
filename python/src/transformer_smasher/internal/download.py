@@ -1,23 +1,41 @@
 """Download the model."""
 
 from pathlib import Path
+from typing import Final
 
 from huggingface_hub import snapshot_download
 
-from transformer_smasher.internal.constants import MODEL_ID
-from transformer_smasher.internal.paths import BASE_DIR
+ALLOW_PATTERNS: Final[tuple[str, ...]] = (
+    "config.json",
+    "generation_config.json",
+    "tokenizer.json",
+    "tokenizer_config.json",
+    "chat_template.jinja",
+    "special_tokens_map.json",
+    "vocab.json",
+    "merges.txt",
+    "*.safetensors",
+    "model.safetensors.index.json",
+    "LICENSE",
+    "LICENSE.txt",
+)
 
 
-def ensure_model(local_dir: Path = BASE_DIR) -> Path:
+def ensure_model(repo_id: str, local_dir: Path) -> Path:
     """Download the public weight copy if it is not already on disk."""
-    weights = local_dir / "model.safetensors"
-    tokenizer = local_dir / "tokenizer.json"
-    if weights.exists() and tokenizer.exists():
+    if _snapshot_ready(local_dir):
         return local_dir
     local_dir.mkdir(parents=True, exist_ok=True)
     snapshot_download(
-        repo_id=MODEL_ID,
+        repo_id=repo_id,
         local_dir=str(local_dir),
-        ignore_patterns=["*.gguf", "*.md", "*.png"],
+        allow_patterns=list(ALLOW_PATTERNS),
     )
     return local_dir
+
+
+def _snapshot_ready(local_dir: Path) -> bool:
+    tokenizer = local_dir / "tokenizer.json"
+    config = local_dir / "config.json"
+    weights = any(local_dir.glob("*.safetensors"))
+    return tokenizer.is_file() and config.is_file() and weights

@@ -178,6 +178,48 @@ describe("loadModelConfig", () => {
     expect(config.chatTemplate).toBe("from tokenizer config");
     vi.unstubAllGlobals();
   });
+
+  it("throws when a missing JSON file returns the HTML page", async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.endsWith("/generation_config.json")) {
+        return htmlResponse();
+      }
+      if (url.endsWith("/config.json")) {
+        return jsonResponse(llamaConfig);
+      }
+      if (url.endsWith("/chat_template.jinja")) {
+        return missingResponse();
+      }
+      return jsonResponse({ chat_template: "from tokenizer config" });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(loadModelConfig("/models/llama")).rejects.toThrow(
+      "Could not load generation_config.json",
+    );
+    vi.unstubAllGlobals();
+  });
+
+  it("falls back when a missing jinja file returns the HTML page", async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.endsWith("/chat_template.jinja")) {
+        return htmlResponse();
+      }
+      if (url.endsWith("/config.json")) {
+        return jsonResponse(llamaConfig);
+      }
+      if (url.endsWith("/generation_config.json")) {
+        return jsonResponse({ eos_token_id: [128001, 128008, 128009] });
+      }
+      return jsonResponse({ chat_template: "from tokenizer config" });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const config = await loadModelConfig("/models/qwen");
+
+    expect(config.chatTemplate).toBe("from tokenizer config");
+    vi.unstubAllGlobals();
+  });
 });
 
 function jsonResponse(body: unknown): Response {
@@ -193,4 +235,11 @@ function textResponse(body: string): Response {
 
 function missingResponse(): Response {
   return new Response("missing", { status: 404 });
+}
+
+function htmlResponse(): Response {
+  return new Response("<!doctype html><html></html>", {
+    status: 200,
+    headers: { "Content-Type": "text/html" },
+  });
 }

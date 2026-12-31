@@ -15,5 +15,5 @@ def test_load_tokenizer_sets_pad_token() -> None:
             return_value=tokenizer,
         ),
     ):
-        loaded = load_tokenizer(Path("missing"))
+        loaded = load_tokenizer(Path("missing"), "unsloth/Llama-3.2-1B-Instruct")
     assert loaded.pad_token == "</s>"

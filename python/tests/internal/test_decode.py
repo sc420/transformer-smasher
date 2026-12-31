@@ -4,10 +4,12 @@ import pytest
 
 from transformer_smasher.internal.decode import encode_prompt
 from transformer_smasher.internal.load import load_tokenizer
+from transformer_smasher.internal.models import LLAMA_1B
+from transformer_smasher.internal.paths import base_dir
 
 
 def test_encode_prompt_uses_instruct_markers() -> None:
-    tokenizer = load_tokenizer()
+    tokenizer = load_tokenizer(base_dir(LLAMA_1B), LLAMA_1B.weights)
     encoded = encode_prompt(tokenizer, "What does 1 + 1 equal?")
     ids = encoded["input_ids"][0].tolist()
     text = tokenizer.decode(ids, skip_special_tokens=False)

@@ -3,8 +3,14 @@ import "@knadh/oat/oat.min.js";
 import "./style.css";
 import { loadModelConfig, type ModelConfig } from "./model/config";
 import { cacheIsEmpty, clearModelCache } from "./model/cache";
+import {
+  defaultModel,
+  MODELS,
+  requireModel,
+  type BuiltinModel,
+} from "./model/model_list";
 import { SmashModel } from "./model";
-import { MODEL_DIRS } from "./model_source";
+import { modelDirs, type ModelDirs } from "./model_source";
 import { BASELINE_PROMPTS, DEFAULT_PROMPT } from "./prompts";
 import {
   clampMaxNewTokens,
@@ -71,6 +77,7 @@ const healthyStatsEl = document.querySelector<HTMLParagraphElement>("#healthy-st
 const smashedStatsEl = document.querySelector<HTMLParagraphElement>("#smashed-stats")!;
 const llmStackEl = document.querySelector<HTMLDivElement>("#llm-stack")!;
 const inspectorEl = document.querySelector<HTMLElement>("#inspector")!;
+const modelPickerEl = document.querySelector<HTMLSelectElement>("#model-picker")!;
 
 type ShownAnswer = {
   text: string;
@@ -100,6 +107,9 @@ promptEl.value = DEFAULT_PROMPT;
 
 const model = new SmashModel();
 const webgpuOk = Boolean(navigator.gpu);
+const phone = window.matchMedia("(max-width: 767px)").matches;
+let currentModel: BuiltinModel = defaultModel(phone);
+let currentDirs: ModelDirs = modelDirs(currentModel);
 let tokenizer: ChatTokenizer | null = null;
 let config: ModelConfig | null = null;
 let smash: Smash | null = null;
@@ -115,6 +125,10 @@ let healthyAnswer: HealthyAnswer | null = null;
 let healthyShown: ShownAnswer | null = null;
 let smashedShown: ShownAnswer | null = null;
 
+fillModelPicker();
+modelPickerEl.addEventListener("change", () => {
+  void switchModel(modelPickerEl.value);
+});
 promptEl.addEventListener("input", () => {
   abortAndClearOutputs();
   draw();
@@ -423,11 +437,11 @@ async function ensureModel(id: number): Promise<void> {
   if (!config || model.loaded) {
     return;
   }
-  await model.load(config, setStatus, abort?.signal);
+  await model.load(config, currentDirs.onnxDir, setStatus, abort?.signal);
   if (!isCurrent(id)) {
     return;
   }
-  cacheEmpty = await cacheIsEmpty(MODEL_DIRS.onnxDir);
+  cacheEmpty = await cacheIsEmpty();
   fillSettings(settingsUi, settings, cacheEmpty);
 }
 
@@ -692,21 +706,59 @@ function currentSmash(): Smash {
   return smash;
 }
 
+function fillModelPicker(): void {
+  modelPickerEl.replaceChildren();
+  for (const item of MODELS) {
+    const option = document.createElement("option");
+    option.value = item.id;
+    option.textContent = item.displayName;
+    modelPickerEl.append(option);
+  }
+  modelPickerEl.value = currentModel.id;
+}
+
+async function switchModel(id: string): Promise<void> {
+  const next = requireModel(id);
+  if (next.id === currentModel.id) {
+    return;
+  }
+  abortAndClearOutputs();
+  currentModel = next;
+  currentDirs = modelDirs(next);
+  tokenizer = null;
+  config = null;
+  smash = null;
+  selection = selectLayer(0);
+  randomClicks = 0;
+  modelPickerEl.disabled = true;
+  try {
+    await model.unload();
+    await start();
+  } catch (error) {
+    showError(error);
+    modelPickerEl.disabled = false;
+    syncRunButtons();
+  }
+}
+
 async function start(): Promise<void> {
   try {
     setStatus("Starting...");
-    config = await loadModelConfig();
+    modelPickerEl.disabled = true;
+    config = await loadModelConfig(currentDirs.tokenizerDir);
     smash = healthySmash(config.numLayers);
-    tokenizer = await loadTokenizer(config);
-    cacheEmpty = await cacheIsEmpty(MODEL_DIRS.onnxDir);
+    tokenizer = await loadTokenizer(config, currentDirs.tokenizerDir);
+    cacheEmpty = await cacheIsEmpty();
     fillSettings(settingsUi, settings, cacheEmpty);
     draw();
+    modelPickerEl.disabled = false;
     if (!webgpuOk) {
       throw new Error("WebGPU is not available in this browser.");
     }
     setStatus("");
   } catch (error) {
     showError(error);
+    modelPickerEl.disabled = false;
     syncRunButtons();
   }
 }

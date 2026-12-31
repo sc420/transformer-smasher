@@ -1,5 +1,6 @@
 """Greedy decode for the patched ONNX model."""
 
+import json
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, Protocol
@@ -9,10 +10,9 @@ import numpy.typing as npt
 import onnxruntime as ort  # type: ignore[import-untyped]
 from transformers import PreTrainedTokenizerBase
 
-from transformer_smasher.internal.constants import EOS_IDS, HEAD_DIM, MAX_NEW_TOKENS
+from transformer_smasher.internal.constants import MAX_NEW_TOKENS
 from transformer_smasher.internal.decode import encode_prompt
 from transformer_smasher.internal.onnx_patch import PACKED_SMASH_INPUTS
-from transformer_smasher.internal.paths import PATCHED_ONNX_DIR
 from transformer_smasher.internal.smash_feeds import healthy_smash_feeds
 
 PastCache = dict[str, npt.NDArray[np.float32]]
@@ -33,7 +33,7 @@ class OnnxSession(Protocol):
         """Run one forward pass."""
 
 
-def load_patched_session(model_dir: Path = PATCHED_ONNX_DIR) -> ort.InferenceSession:
+def load_patched_session(model_dir: Path) -> ort.InferenceSession:
     """Load the patched WebGPU ONNX that export-onnx writes."""
     model_path = model_dir / "model.onnx"
     data_path = model_dir / "model.onnx.data"
@@ -48,19 +48,20 @@ def greedy_onnx_answer(
     session: OnnxSession,
     tokenizer: PreTrainedTokenizerBase,
     prompt: str,
+    eos_ids: frozenset[int],
     smash_feeds: Mapping[str, Any] | None = None,
     max_new_tokens: int = MAX_NEW_TOKENS,
 ) -> str:
     """Generate a greedy answer from the patched ONNX and return only the new text."""
     encoded = encode_prompt(tokenizer, prompt)
     ids = encoded["input_ids"].detach().cpu().numpy().astype(np.int64)
-    num_layers, num_kv_heads = _kv_layout(session)
+    num_layers, num_kv_heads, head_dim = _kv_layout(session)
     packed = (
         dict(smash_feeds)
         if smash_feeds is not None
         else healthy_smash_feeds(num_layers, _smash_numpy_dtype(session))
     )
-    past = _empty_past(num_layers, num_kv_heads)
+    past = _empty_past(num_layers, num_kv_heads, head_dim)
     generated: list[int] = []
     output_names = [item.name for item in session.get_outputs()]
 
@@ -76,7 +77,7 @@ def greedy_onnx_answer(
         named = dict(zip(output_names, session.run(output_names, feeds), strict=True))
         next_id = _argmax_last(named["logits"])
         past = _present_to_past(named, num_layers)
-        if next_id in EOS_IDS:
+        if next_id in eos_ids:
             break
         generated.append(next_id)
         ids = np.array([[next_id]], dtype=np.int64)
@@ -87,8 +88,26 @@ def greedy_onnx_answer(
 
 def session_num_layers(session: OnnxSession) -> int:
     """Return the KV-cache layer count from the session inputs."""
-    num_layers, _heads = _kv_layout(session)
+    num_layers, _heads, _head_dim = _kv_layout(session)
     return num_layers
+
+
+def read_eos_ids(model_dir: Path) -> frozenset[int]:
+    """Return EOS ids from generation_config.json."""
+    path = model_dir / "generation_config.json"
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise TypeError("generation_config.json must be a JSON object.")
+    value = payload.get("eos_token_id")
+    if isinstance(value, int):
+        return frozenset({value})
+    if (
+        isinstance(value, list)
+        and value
+        and all(isinstance(item, int) for item in value)
+    ):
+        return frozenset(value)
+    raise ValueError("generation_config.json is missing eos_token_id.")
 
 
 def smash_numpy_dtype(session: OnnxSession) -> npt.DTypeLike:
@@ -106,7 +125,7 @@ def _smash_numpy_dtype(session: OnnxSession) -> npt.DTypeLike:
     raise RuntimeError("ONNX is missing attn_scale.")
 
 
-def _kv_layout(session: OnnxSession) -> tuple[int, int]:
+def _kv_layout(session: OnnxSession) -> tuple[int, int, int]:
     keys = [
         item
         for item in session.get_inputs()
@@ -115,13 +134,14 @@ def _kv_layout(session: OnnxSession) -> tuple[int, int]:
     if not keys:
         raise RuntimeError("ONNX is missing past_key_values inputs.")
     heads = keys[0].shape[1]
-    if not isinstance(heads, int):
+    head_dim = keys[0].shape[3]
+    if not isinstance(heads, int) or not isinstance(head_dim, int):
         raise TypeError("ONNX past_key_values heads are not a fixed size.")
-    return len(keys), heads
+    return len(keys), heads, head_dim
 
 
-def _empty_past(num_layers: int, num_kv_heads: int) -> PastCache:
-    empty = np.zeros((1, num_kv_heads, 0, HEAD_DIM), dtype=np.float32)
+def _empty_past(num_layers: int, num_kv_heads: int, head_dim: int) -> PastCache:
+    empty = np.zeros((1, num_kv_heads, 0, head_dim), dtype=np.float32)
     past: PastCache = {}
     for layer in range(num_layers):
         past[f"past_key_values.{layer}.key"] = empty

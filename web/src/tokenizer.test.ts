@@ -11,6 +11,30 @@ const llamaTemplate = [
   "{%- endif %}",
 ].join("");
 
+const smolTemplate = [
+  "{% for message in messages %}",
+  "{% if loop.first and messages[0]['role'] != 'system' %}",
+  "{{ '<|im_start|>system\\nYou are a helpful AI assistant named SmolLM, trained by Hugging Face<|im_end|>\\n' }}",
+  "{% endif %}",
+  "{{'<|im_start|>' + message['role'] + '\\n' + message['content'] + '<|im_end|>' + '\\n'}}",
+  "{% endfor %}",
+  "{% if add_generation_prompt %}{{ '<|im_start|>assistant\\n' }}{% endif %}",
+].join("");
+
+const qwenTemplate = [
+  "{%- if messages[0]['role'] == 'system' %}",
+  "{{- '<|im_start|>system\\n' + messages[0]['content'] + '<|im_end|>\\n' }}",
+  "{%- else %}",
+  "{{- '<|im_start|>system\\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\\n' }}",
+  "{%- endif %}",
+  "{%- for message in messages %}",
+  "{{- '<|im_start|>' + message.role + '\\n' + message.content + '<|im_end|>' + '\\n' }}",
+  "{%- endfor %}",
+  "{%- if add_generation_prompt %}",
+  "{{- '<|im_start|>assistant\\n' }}",
+  "{%- endif %}",
+].join("");
+
 describe("formatChatPrompt", () => {
   it("wraps the user prompt and adds the assistant header", () => {
     const text = formatChatPrompt(
@@ -22,6 +46,32 @@ describe("formatChatPrompt", () => {
 
     expect(text).toBe(
       "<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\nWhat does 1 + 1 equal?<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n",
+    );
+  });
+
+  it("renders the SmolLM2 chat template with the default system line", () => {
+    const text = formatChatPrompt(
+      smolTemplate,
+      "What does 1 + 1 equal?",
+      "<|im_start|>",
+      "<|im_end|>",
+    );
+
+    expect(text).toBe(
+      "<|im_start|>system\nYou are a helpful AI assistant named SmolLM, trained by Hugging Face<|im_end|>\n<|im_start|>user\nWhat does 1 + 1 equal?<|im_end|>\n<|im_start|>assistant\n",
+    );
+  });
+
+  it("renders the Qwen chat template when bos_token is missing", () => {
+    const text = formatChatPrompt(
+      qwenTemplate,
+      "What does 1 + 1 equal?",
+      null,
+      "<|im_end|>",
+    );
+
+    expect(text).toBe(
+      "<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\nWhat does 1 + 1 equal?<|im_end|>\n<|im_start|>assistant\n",
     );
   });
 });

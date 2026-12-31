@@ -484,12 +484,12 @@ LM head Advanced uses two groups, **Ban** and **Nth best**.
 
 ## 9. Models
 
-| Model                 | Layers | Width | Role                                          |
-| :-------------------- | -----: | ----: | :-------------------------------------------- |
-| SmolLM2 360M Instruct |     32 |   960 | Phone default if `max-width: 767px`. Untested |
-| Llama 3.2 1B Instruct |     16 |  2048 | Desktop default. Current working model        |
-| Qwen2.5 1.5B Instruct |     28 |  1536 | Third provider                                |
-| Qwen2.5 3B Instruct   |     36 |  2048 | Heavier desktop option                        |
+| Model                 | Layers | Width | Role                                |
+| :-------------------- | -----: | ----: | :---------------------------------- |
+| SmolLM2 360M Instruct |     32 |   960 | Phone default if `max-width: 767px` |
+| Llama 3.2 1B Instruct |     16 |  2048 | Desktop default                     |
+| Qwen2.5 1.5B Instruct |     28 |  1536 | Third provider                      |
+| Qwen2.5 3B Instruct   |     36 |  2048 | Heavier desktop option              |
 
 Use Instruct chat format. Use a public weight copy.
 

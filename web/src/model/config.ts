@@ -1,5 +1,3 @@
-import { MODEL_DIRS } from "../model_source";
-
 export type ModelConfig = {
   numLayers: number;
   hiddenSize: number;
@@ -40,13 +38,11 @@ export function readModelConfig(files: ModelFiles): ModelConfig {
   };
 }
 
-export async function loadModelConfig(
-  dir: string = MODEL_DIRS.tokenizerDir,
-): Promise<ModelConfig> {
+export async function loadModelConfig(dir: string): Promise<ModelConfig> {
   const [config, generationConfig, tokenizerConfig, chatTemplateJinja] = await Promise.all([
-    fetchJson(`${dir}/config.json`, "config.json"),
-    fetchJson(`${dir}/generation_config.json`, "generation_config.json"),
-    fetchJson(`${dir}/tokenizer_config.json`, "tokenizer_config.json"),
+    fetchModelJson(`${dir}/config.json`, "config.json"),
+    fetchModelJson(`${dir}/generation_config.json`, "generation_config.json"),
+    fetchModelJson(`${dir}/tokenizer_config.json`, "tokenizer_config.json"),
     fetchOptionalText(`${dir}/chat_template.jinja`),
   ]);
   return readModelConfig({
@@ -156,12 +152,17 @@ function checkFixedDim(
   }
 }
 
-async function fetchJson(url: string, name: string): Promise<unknown> {
+export async function fetchModelJson(url: string, name: string): Promise<unknown> {
   const res = await fetch(url);
   if (!res.ok) {
     throw new Error(`Could not load ${name}`);
   }
-  return res.json();
+  const text = await res.text();
+  // Vite serves index.html for a missing public file, with status 200.
+  if (isHtmlFallback(res, text)) {
+    throw new Error(`Could not load ${name}`);
+  }
+  return JSON.parse(text) as unknown;
 }
 
 async function fetchOptionalText(url: string): Promise<string | null> {
@@ -172,5 +173,15 @@ async function fetchOptionalText(url: string): Promise<string | null> {
   if (!res.ok) {
     throw new Error("Could not load chat_template.jinja");
   }
-  return res.text();
+  const text = await res.text();
+  // Vite serves index.html for a missing public file, with status 200.
+  if (isHtmlFallback(res, text)) {
+    return null;
+  }
+  return text;
+}
+
+function isHtmlFallback(res: Response, text: string): boolean {
+  const type = res.headers.get("Content-Type") ?? "";
+  return type.includes("text/html") || text.trimStart().startsWith("<!");
 }
