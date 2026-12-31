@@ -289,19 +289,19 @@ The mini-graph zooms the selected layer or Final RMSNorm + LM head. Colors follo
 Click `o [ Layer 0 ]` to open this zoom. The picture is a crop of the usual decode-only layer diagram. Residual sits on the left spine, centered on that wire. Branch wires go out to the second column, then back to `+`.
 
 ```text
-      |
-      o------------o  [* RMSNorm   *]
-      |            |
- [ Residual ]      o  [  Attention  ]
-      |            |
-      (+)<---------+
-      |
-      o------------o  [  RMSNorm    ]
-      |            |
- [ Residual ]      o  [  MLP        ]
-      |            |
-      (+)<---------+
-      |
+     |
+     o------------o  [* RMSNorm   *]
+     |            |
+[ Residual ]      o  [  Attention  ]
+     |            |
+    (+)<----------+
+     |
+     o------------o  [  RMSNorm    ]
+     |            |
+[ Residual ]      o  [  MLP        ]
+     |            |
+    (+)<----------+
+     |
 ```
 
 #### Final RMSNorm + LM head selected
