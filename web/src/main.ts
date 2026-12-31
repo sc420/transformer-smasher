@@ -439,7 +439,7 @@ async function runOutputs(kind: "random" | "smash"): Promise<void> {
     }
     smashedShown = { text: smashed.text, ids: smashed.ids };
     if (!smashed.stopped) {
-      setStatus(model.loaded ? "Ready" : "");
+      setStatus("Ready");
     }
   } catch (error) {
     if (isCurrent(id) && !isAbort(error)) {
@@ -627,7 +627,7 @@ function abortAndClearOutputs(): void {
   if (running) {
     invalidateRun();
     endRun();
-    setStatus(model.loaded ? "Ready" : "");
+    setStatus("Ready");
   }
   clearOutputs();
 }
@@ -647,7 +647,7 @@ function stopRun(): void {
   }
   invalidateRun();
   endRun();
-  setStatus(model.loaded ? "Ready" : "");
+  setStatus("Ready");
 }
 
 function invalidateRun(): void {
@@ -773,7 +773,7 @@ async function start(): Promise<void> {
     if (!webgpuOk) {
       throw new Error("WebGPU is not available in this browser.");
     }
-    setStatus("");
+    setStatus("Ready");
   } catch (error) {
     showError(error);
     modelPickerEl.disabled = false;
