@@ -54,6 +54,7 @@ import { fillSettings, settingsPanel } from "./ui/settings";
 import { drawLlmStack } from "./ui/llm_stack";
 
 const statusEl = document.querySelector<HTMLParagraphElement>("#status")!;
+const statusTextEl = document.querySelector<HTMLSpanElement>("#status-text")!;
 const errorDetailsEl = document.querySelector<HTMLButtonElement>("#error-details")!;
 const errorDialogEl = document.querySelector<HTMLDialogElement>("#error-dialog")!;
 const errorBodyEl = document.querySelector<HTMLPreElement>("#error-body")!;
@@ -647,9 +648,10 @@ async function clearDownloadedModels(): Promise<void> {
 }
 
 function setStatus(text: string): void {
-  statusEl.textContent = text;
+  statusTextEl.textContent = text;
   statusEl.title = "";
   statusEl.classList.remove("error");
+  setStatusBusy(statusBusy(text));
   errorDetailsEl.hidden = true;
 }
 
@@ -658,10 +660,29 @@ function showError(error: unknown): void {
   const message = error instanceof Error ? error.message : String(error);
   const stack = error instanceof Error && error.stack ? error.stack : message;
   errorBodyEl.textContent = stack;
-  statusEl.textContent = message;
+  statusTextEl.textContent = message;
   statusEl.title = message;
   statusEl.classList.add("error");
+  setStatusBusy(false);
   errorDetailsEl.hidden = false;
+}
+
+function statusBusy(text: string): boolean {
+  return (
+    text.startsWith("Downloading") ||
+    text === "Creating the WebGPU session" ||
+    text === "Running..."
+  );
+}
+
+function setStatusBusy(busy: boolean): void {
+  if (busy) {
+    statusEl.setAttribute("aria-busy", "true");
+    statusEl.setAttribute("data-spinner", "small");
+    return;
+  }
+  statusEl.removeAttribute("aria-busy");
+  statusEl.removeAttribute("data-spinner");
 }
 
 function currentSmash(): Smash {

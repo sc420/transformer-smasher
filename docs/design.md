@@ -180,8 +180,10 @@ Download and load stay lazy until the first **Smash** or **Random smash**.
 
 | Status line    | Show                                                                               |
 | :------------- | :--------------------------------------------------------------------------------- |
-| Downloading    | `Downloading 123 / 1100 MB · 11%`                                                  |
-| Session        | `Creating the WebGPU session`                                                      |
+| Starting       | `Starting...`                                                                      |
+| Downloading    | Small spinner, then `Downloading 123 / 1100 MB · 11%`                              |
+| Session        | Small spinner, then `Creating the WebGPU session`                                  |
+| Running        | Small spinner, then `Running...`                                                   |
 | Ready          | `Ready`                                                                            |
 | Missing WebGPU | The error message, smash buttons stay disabled. **Error details** opens the dialog |
 | Other error    | The error message. **Error details** opens the dialog                              |
