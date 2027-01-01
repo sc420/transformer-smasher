@@ -200,8 +200,16 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+function clearPageOnModelSwitch(): void {
+  llmStackEl.replaceChildren();
+  inspectorEl.replaceChildren();
+  syncRunButtons();
+  syncClearAll();
+}
+
 function draw(): void {
   if (!config || !tokenizer || !smash) {
+    clearPageOnModelSwitch();
     return;
   }
   syncRunButtons();
@@ -387,6 +395,10 @@ function refreshHeadActions(): void {
 }
 
 function choose(next: Selection): void {
+  if (!smash) {
+    return;
+  }
+
   selection = next;
   draw();
 }
@@ -644,8 +656,8 @@ function beginRun(kind: "random" | "smash"): number {
   abort = new AbortController();
   running = true;
   runKind = kind;
-  draw();
   setStatus(model.loaded ? "Running..." : "Starting...");
+  draw();
   return runId;
 }
 
@@ -766,7 +778,18 @@ async function switchModel(id: string): Promise<void> {
   if (next.id === currentModel.id) {
     return;
   }
-  abortAndClearOutputs();
+
+  if (running) {
+    // Stop the old run without redrawing it or flashing Ready.
+    invalidateRun();
+    running = false;
+    runKind = null;
+    abort = null;
+  }
+
+  clearOutputs();
+
+  // Point at the next model and drop the old page state.
   currentModel = next;
   currentDirs = modelDirs(next);
   tokenizer = null;
@@ -774,7 +797,13 @@ async function switchModel(id: string): Promise<void> {
   smash = null;
   selection = selectLayer(0);
   randomClicks = 0;
+
+  // Show Starting and clear the old stack.
   modelPickerEl.disabled = true;
+  setStatus("Starting...");
+  draw();
+
+  // Free the old session, then load the new model files.
   try {
     await model.unload();
     await start();
