@@ -165,11 +165,11 @@ Live numbers use tabular figures, so `Downloading model 123 / 1100 MB · 11%`, `
 | :---- | :------------------------ |
 | 1     | Pick 2nd best token       |
 | 2     | Ban digits on the LM head |
-| 3     | Mute the last layer       |
-| 4     | Mute the middle layer     |
-| 5     | Mute layer 0              |
+| 3     | Bypass the last layer     |
+| 4     | Bypass the middle layer   |
+| 5     | Bypass layer 0            |
 
-Later random picks one smashable part. Attention or MLP uses mute or invert. A skip part turns skip on. Final RMSNorm, Ban EOS, and 2nd best each count as one part.
+Later random picks one smashable part. Attention or MLP uses cut or invert. A bypass or cut part turns that smash on. Final RMSNorm, Ban EOS, and 2nd best each count as one part.
 
 ## 4. Settings panel
 
@@ -273,12 +273,12 @@ o Detokenizer
 | `┐` `┘`        | Mini-graph branch out, write back           |
 | `[* ... *]`    | Selected pill                               |
 
-| State    | Look         | When                                                                                             |
-| :------- | :----------- | :----------------------------------------------------------------------------------------------- |
-| Healthy  | Muted gray   | Rest                                                                                             |
-| Smashed  | Vivid orange | Any non-default state: mute, skip, skip residual, invert, ban, Nth best, or a scale other than 1 |
-| Selected | Outline      | Current target. Outline can sit on healthy or smashed                                            |
-| Layer    | Vivid orange | Any inner smash, including mute, skip, and skip residual                                         |
+| State    | Look         | When                                                                               |
+| :------- | :----------- | :--------------------------------------------------------------------------------- |
+| Healthy  | Muted gray   | Rest                                                                               |
+| Smashed  | Vivid orange | Any non-default state: cut, bypass, invert, ban, Nth best, or a scale other than 1 |
+| Selected | Outline      | Current target. Outline can sit on healthy or smashed                              |
+| Layer    | Vivid orange | Any inner smash, including cut and bypass                                          |
 
 | Draw rule          | Detail                                                                                                |
 | :----------------- | :---------------------------------------------------------------------------------------------------- |
@@ -385,40 +385,40 @@ Under that, desktop splits into two columns. Left: mini-graph, then shape. Right
 
 Quick actions stay the same for every part of a target.
 
-| Selection     | Quick actions                            | Advanced             |
-| :------------ | :--------------------------------------- | :------------------- |
-| Layer part    | `Mute layer`, `Reset layer`              | That part            |
-| Residual      | `Mute layer`, `Reset layer`              | `Skip residual`      |
-| Final RMSNorm | `Ban EOS`, `Pick 2nd best`, `Reset head` | `Skip final RMSNorm` |
-| LM head       | `Ban EOS`, `Pick 2nd best`, `Reset head` | Ban group, Nth best  |
+| Selection     | Quick actions                            | Advanced            |
+| :------------ | :--------------------------------------- | :------------------ |
+| Layer part    | `Bypass layer`, `Reset layer`            | That part           |
+| Residual      | `Bypass layer`, `Reset layer`            | `Cut residual`      |
+| Final RMSNorm | `Ban EOS`, `Pick 2nd best`, `Reset head` | `Bypass RMSNorm`    |
+| LM head       | `Ban EOS`, `Pick 2nd best`, `Reset head` | Ban group, Nth best |
 
-| Button          | Does                                                                 |
-| :-------------- | :------------------------------------------------------------------- |
-| `Mute layer`    | Sets Attention scale and MLP scale to `0`. Disabled if already muted |
-| `Ban EOS`       | Turns Ban EOS on and selects LM head. Disabled if already on         |
-| `Pick 2nd best` | Sets Nth best to `2` and selects LM head. Disabled if already `2`    |
-| `Reset layer`   | Restores that layer. Disabled if already healthy                     |
-| `Reset head`    | Restores Final RMSNorm + LM head. Disabled if already healthy        |
+| Button          | Does                                                                        |
+| :-------------- | :-------------------------------------------------------------------------- |
+| `Bypass layer`  | Sets Attention scale and MLP scale to `0`. Disabled if both are already `0` |
+| `Ban EOS`       | Turns Ban EOS on and selects LM head. Disabled if already on                |
+| `Pick 2nd best` | Sets Nth best to `2` and selects LM head. Disabled if already `2`           |
+| `Reset layer`   | Restores that layer. Disabled if already healthy                            |
+| `Reset head`    | Restores Final RMSNorm + LM head. Disabled if already healthy               |
 
 A Quick action stays enabled while it would still change smash state. Quick actions disable while a run is active.
 
 ### 7.3 Advanced
 
-| Advanced look | Rule                                                                                                                   |
-| :------------ | :--------------------------------------------------------------------------------------------------------------------- |
-| Part          | Selected part. A mini-graph click changes the pane                                                                     |
-| Changed       | Control text turns smash orange. A non-default section heading turns orange too                                        |
-| Groups        | 12px gap                                                                                                               |
-| Scale         | Label on top. Next row is the number, `Mute (0)`, `Invert (-1)`, and `Reset`. Reset shows when value is other than `1` |
-| Skip          | Heading, then the skip switch. `Residual stream`, `Attention RMSNorm`, `MLP RMSNorm`, or `Final RMSNorm`               |
-| Ban           | Two columns while the labels fit, then one column. The switch keeps its size                                           |
-| Defaults      | Toggles start Off. Blank or invalid scale or Nth best uses the healthy value                                           |
+| Advanced look | Rule                                                                                                                  |
+| :------------ | :-------------------------------------------------------------------------------------------------------------------- |
+| Part          | Selected part. A mini-graph click changes the pane                                                                    |
+| Changed       | Control text turns smash orange. A non-default section heading turns orange too                                       |
+| Groups        | 12px gap                                                                                                              |
+| Scale         | Label on top. Next row is the number, `Cut (0)`, `Invert (-1)`, and `Reset`. Reset shows when value is other than `1` |
+| Bypass / Cut  | Heading, then the switch. RMSNorm uses `Bypass RMSNorm`. Residual uses `Cut residual`                                 |
+| Ban           | Two columns while the labels fit, then one column. The switch keeps its size                                          |
+| Defaults      | Toggles start Off. Blank or invalid scale or Nth best uses the healthy value                                          |
 
 ### 7.4 Live sync
 
 Inspector edits change smash state. They run on the next **Smash**. Smash controls lock while a run is active.
 
-A scale change updates Mute layer, Reset layer, pill color, and Clear all. An Nth best change updates Pick 2nd best, Reset head, pill color, and Clear all.
+A scale change updates Bypass layer, Reset layer, pill color, and Clear all. An Nth best change updates Pick 2nd best, Reset head, pill color, and Clear all.
 
 ### 7.5 Shape
 
@@ -451,25 +451,25 @@ Smash toggles start Off. On means the smash is active.
 
 ### 8.1 Attention
 
-| Mini-graph part | Parameters | Healthy | Formula               | Effect                  |
-| :-------------- | :--------- | :------ | :-------------------- | :---------------------- |
-| Attention       | `scale`    | `1`     | `scale * out`         | `0` mutes. `-1` inverts |
-| RMSNorm         | Skip       | Off     | skip ? x : RMSNorm(x) | On skips normalization  |
+| Mini-graph part | Parameters | Healthy | Formula                 | Effect                    |
+| :-------------- | :--------- | :------ | :---------------------- | :------------------------ |
+| Attention       | `scale`    | `1`     | `scale * out`           | `0` cuts. `-1` inverts    |
+| RMSNorm         | Bypass     | Off     | bypass ? x : RMSNorm(x) | On bypasses normalization |
 
 ### 8.2 MLP
 
-| Mini-graph part | Parameters | Healthy | Formula               | Effect                  |
-| :-------------- | :--------- | :------ | :-------------------- | :---------------------- |
-| MLP             | `scale`    | `1`     | `scale * out`         | `0` mutes. `-1` inverts |
-| RMSNorm         | Skip       | Off     | skip ? x : RMSNorm(x) | On skips normalization  |
+| Mini-graph part | Parameters | Healthy | Formula                 | Effect                    |
+| :-------------- | :--------- | :------ | :---------------------- | :------------------------ |
+| MLP             | `scale`    | `1`     | `scale * out`           | `0` cuts. `-1` inverts    |
+| RMSNorm         | Bypass     | Off     | bypass ? x : RMSNorm(x) | On bypasses normalization |
 
 ### 8.3 Residual
 
-Residual smash is Skip residual on `wire_attn` or `wire_mlp`. One action per residual.
+Residual smash is Cut residual on `wire_attn` or `wire_mlp`. One action per residual.
 
-| Action        | Healthy | Formula | Effect                         |
-| :------------ | :------ | :------ | :----------------------------- |
-| Skip residual | Off     | `0`     | Only the block output survives |
+| Action       | Healthy | Formula | Effect                         |
+| :----------- | :------ | :------ | :----------------------------- |
+| Cut residual | Off     | `0`     | Only the block output survives |
 
 ### 8.4 Final RMSNorm + LM head
 
@@ -481,7 +481,7 @@ LM head Advanced uses two groups, **Ban** and **Nth best**.
 
 | Mini-graph part | Group    | Parameters                  | Healthy | Formula                       | Effect                                |
 | :-------------- | :------- | :-------------------------- | :------ | :---------------------------- | :------------------------------------ |
-| Final RMSNorm   | -        | Skip                        | Off     | skip ? x : RMSNorm(x)         | On skips final normalization          |
+| Final RMSNorm   | -        | Bypass                      | Off     | bypass ? x : RMSNorm(x)       | On bypasses final normalization       |
 | LM head         | Ban      | Ban EOS                     | Off     | EOS logits `-Inf` when On     | Model cannot stop                     |
 | LM head         | Ban      | Ban digits                  | Off     | Mask `0-9`                    | Forces spelled numbers or failed math |
 | LM head         | Ban      | Ban vowels                  | Off     | Mask `a,e,i,o,u`, any case    | Gibberish                             |

@@ -158,7 +158,7 @@ function quickActions(view: InspectorView): string {
     const muteOff = locked || layerMuted(smash, selection.layer) ? "disabled" : "";
     const resetOff = locked || layerHealthy(smash, selection.layer) ? "disabled" : "";
     return `
-      <button type="button" class="outline" data-mute ${muteOff}>Mute layer</button>
+      <button type="button" class="outline" data-mute ${muteOff}>Bypass layer</button>
       <button type="button" class="outline" data-reset ${resetOff}>Reset layer</button>
     `;
   }
@@ -175,7 +175,7 @@ function quickActions(view: InspectorView): string {
 function advancedFields(view: InspectorView): string {
   if (view.selection.kind === "head") {
     return view.selection.part === "final_norm"
-      ? skipField("Final RMSNorm", "Skip final RMSNorm", view.smash.finalSkip, "final_norm", view.locked)
+      ? skipField("Final RMSNorm", "Bypass RMSNorm", view.smash.finalSkip, "final_norm", view.locked)
       : headFields(view.smash, view.locked);
   }
   const { smash, selection, locked } = view;
@@ -183,14 +183,14 @@ function advancedFields(view: InspectorView): string {
   if (selection.part === "attn_norm") {
     return skipField(
       "Attention RMSNorm",
-      "Skip RMSNorm before attention",
+      "Bypass RMSNorm",
       smash.attnSkip[layer],
       "attn_norm",
       locked,
     );
   }
   if (selection.part === "mlp_norm") {
-    return skipField("MLP RMSNorm", "Skip RMSNorm before MLP", smash.mlpSkip[layer], "mlp_norm", locked);
+    return skipField("MLP RMSNorm", "Bypass RMSNorm", smash.mlpSkip[layer], "mlp_norm", locked);
   }
   if (selection.part === "attn") {
     return scaleField(
@@ -205,9 +205,9 @@ function advancedFields(view: InspectorView): string {
     return scaleField("MLP scale", smash.mlpScale[layer], "mlp", "Multiply the MLP write", locked);
   }
   if (selection.part === "wire_attn") {
-    return skipField("Residual stream", "Skip residual", smash.wireAttnOff[layer], "wire_attn", locked);
+    return skipField("Residual stream", "Cut residual", smash.wireAttnOff[layer], "wire_attn", locked);
   }
-  return skipField("Residual stream", "Skip residual", smash.wireMlpOff[layer], "wire_mlp", locked);
+  return skipField("Residual stream", "Cut residual", smash.wireMlpOff[layer], "wire_mlp", locked);
 }
 
 function headFields(smash: Smash, locked: boolean): string {
@@ -253,7 +253,7 @@ function scaleField(
       <span class="field-label" title="${title}" data-tooltip-placement="right">${label}</span>
       <div class="scale-controls">
         <input type="number" step="any" value="${value}" data-scale="${part}" ${lock} />
-        <button type="button" class="outline small" data-chip-scale="${part}" data-value="0" ${lock}>Mute (0)</button>
+        <button type="button" class="outline small" data-chip-scale="${part}" data-value="0" ${lock}>Cut (0)</button>
         <button type="button" class="outline small" data-chip-scale="${part}" data-value="-1" ${lock}>Invert (-1)</button>
         <button type="button" class="outline small" data-reset-scale="${part}" ${resetHidden} ${lock}>Reset</button>
       </div>
