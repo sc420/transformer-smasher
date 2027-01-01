@@ -645,6 +645,7 @@ function beginRun(kind: "random" | "smash"): number {
   running = true;
   runKind = kind;
   draw();
+  setStatus(model.loaded ? "Running..." : "Starting...");
   return runId;
 }
 
