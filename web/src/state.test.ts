@@ -5,6 +5,7 @@ import {
   healthySmash,
   isHealthy,
   layerLook,
+  layerMuted,
   muteLayer,
   packFeeds,
   partLook,
@@ -41,6 +42,27 @@ describe("muteLayer", () => {
     expect(partLook(smash, { kind: "layer", layer: 1, part: "attn_norm" })).toBe("healthy");
     expect(partLook(smash, { kind: "layer", layer: 1, part: "mlp_norm" })).toBe("healthy");
     expect(layerLook(smash, 1)).toBe("smashed");
+    expect(layerMuted(smash, 1)).toBe(true);
+  });
+
+  it("restores cut residuals on that layer and leaves RMSNorm skip", () => {
+    let smash = setWireOff(healthySmash(2), 1, "wire_attn", true);
+    smash = setWireOff(smash, 1, "wire_mlp", true);
+    smash = setAttnSkip(smash, 1, true);
+
+    smash = muteLayer(smash, 1);
+
+    expect(partLook(smash, { kind: "layer", layer: 1, part: "wire_attn" })).toBe("healthy");
+    expect(partLook(smash, { kind: "layer", layer: 1, part: "wire_mlp" })).toBe("healthy");
+    expect(partLook(smash, { kind: "layer", layer: 1, part: "attn_norm" })).toBe("smashed");
+    expect(layerMuted(smash, 1)).toBe(true);
+  });
+
+  it("is not muted while a residual is still cut", () => {
+    let smash = muteLayer(healthySmash(1), 0);
+    smash = setWireOff(smash, 0, "wire_attn", true);
+
+    expect(layerMuted(smash, 0)).toBe(false);
   });
 });
 

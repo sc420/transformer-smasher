@@ -392,13 +392,13 @@ Quick actions stay the same for every part of a target.
 | Final RMSNorm | `Ban EOS`, `Pick 2nd best`, `Reset head` | `Bypass RMSNorm`    |
 | LM head       | `Ban EOS`, `Pick 2nd best`, `Reset head` | Ban group, Nth best |
 
-| Button          | Does                                                                        |
-| :-------------- | :-------------------------------------------------------------------------- |
-| `Bypass layer`  | Sets Attention scale and MLP scale to `0`. Disabled if both are already `0` |
-| `Ban EOS`       | Turns Ban EOS on and selects LM head. Disabled if already on                |
-| `Pick 2nd best` | Sets Nth best to `2` and selects LM head. Disabled if already `2`           |
-| `Reset layer`   | Restores that layer. Disabled if already healthy                            |
-| `Reset head`    | Restores Final RMSNorm + LM head. Disabled if already healthy               |
+| Button          | Does                                                                                                                                  |
+| :-------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
+| `Bypass layer`  | Sets Attention scale and MLP scale to `0`, and restores both residuals. Disabled if both scales are `0` and both residuals are intact |
+| `Ban EOS`       | Turns Ban EOS on and selects LM head. Disabled if already on                                                                          |
+| `Pick 2nd best` | Sets Nth best to `2` and selects LM head. Disabled if already `2`                                                                     |
+| `Reset layer`   | Restores that layer. Disabled if already healthy                                                                                      |
+| `Reset head`    | Restores Final RMSNorm + LM head. Disabled if already healthy                                                                         |
 
 A Quick action stays enabled while it would still change smash state. Quick actions disable while a run is active.
 
@@ -418,7 +418,7 @@ A Quick action stays enabled while it would still change smash state. Quick acti
 
 Inspector edits change smash state. They run on the next **Smash**. Smash controls lock while a run is active.
 
-A scale change updates Bypass layer, Reset layer, pill color, and Clear all. An Nth best change updates Pick 2nd best, Reset head, pill color, and Clear all.
+A scale or residual change updates Bypass layer, Reset layer, pill color, and Clear all. An Nth best change updates Pick 2nd best, Reset head, pill color, and Clear all.
 
 ### 7.5 Shape
 

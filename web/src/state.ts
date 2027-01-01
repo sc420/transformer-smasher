@@ -93,6 +93,8 @@ export function muteLayer(smash: Smash, layer: number): Smash {
   const next = copySmash(smash);
   next.attnScale[layer] = 0;
   next.mlpScale[layer] = 0;
+  next.wireAttnOff[layer] = false;
+  next.wireMlpOff[layer] = false;
   return next;
 }
 
@@ -187,7 +189,12 @@ export function scaleLook(scale: number): Look {
 }
 
 export function layerMuted(smash: Smash, layer: number): boolean {
-  return smash.attnScale[layer] === 0 && smash.mlpScale[layer] === 0;
+  return (
+    smash.attnScale[layer] === 0 &&
+    smash.mlpScale[layer] === 0 &&
+    !smash.wireAttnOff[layer] &&
+    !smash.wireMlpOff[layer]
+  );
 }
 
 export function layerHealthy(smash: Smash, layer: number): boolean {
