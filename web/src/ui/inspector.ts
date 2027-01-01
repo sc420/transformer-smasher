@@ -225,7 +225,7 @@ function headFields(smash: Smash, locked: boolean): string {
         ${banSwitch("Ban non-ASCII", "nonAscii", bans.nonAscii, "Hide tokens with emoji, accents, or CJK (character code above 127)", locked)}
       </div>
       <label data-field class="${banWords(bans.words).length > 0 ? "changed" : ""}">
-        Ban words (comma-separated)
+        <span title="Hide any token containing a listed word (substring match: 'red' also hides 'tired')" data-tooltip-placement="right">Ban words (comma-separated)</span>
         <input type="text" value="${escapeAttr(bans.words)}" data-words placeholder="purple, 2, two" ${lock} />
       </label>
     </fieldset>

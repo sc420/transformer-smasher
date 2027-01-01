@@ -352,16 +352,17 @@ o    Softmax
 
 A tooltip names an effect the label leaves out. It sits on the label. Placement keeps it clear of the control.
 
-| Part                       | Tip                                                                             | Placement           |
-| :------------------------- | :------------------------------------------------------------------------------ | :------------------ |
-| Read-only LLM stack nodes  | What that node does, such as `Split text into tokens`                           | right               |
-| Read-only mini-graph nodes | What that node does, such as `Turn scores into next-token chances`              | right               |
-| Attention scale, MLP scale | `Multiply the attention write` or `Multiply the MLP write`                      | right, on the label |
-| Ban switches               | Friendly hide text first, then the rule in parentheses when that adds precision | right, on the label |
-| Output stats `(max)`       | `Open Settings to raise Max new tokens`                                         | left                |
-| Random smash               | `Apply one random smash and run`                                                | top                 |
-| Smash                      | `Run with the smashes currently applied`                                        | top                 |
-| Clear all                  | `Restore every smash and clear Smashed output`                                  | top                 |
+| Part                       | Tip                                                                                   | Placement           |
+| :------------------------- | :------------------------------------------------------------------------------------ | :------------------ |
+| Read-only LLM stack nodes  | What that node does, such as `Split text into tokens`                                 | right               |
+| Read-only mini-graph nodes | What that node does, such as `Turn scores into next-token chances`                    | right               |
+| Attention scale, MLP scale | `Multiply the attention write` or `Multiply the MLP write`                            | right, on the label |
+| Ban switches               | Friendly hide text first, then the rule in parentheses when that adds precision       | right, on the label |
+| Ban words                  | `Hide any token containing a listed word (substring match: 'red' also hides 'tired')` | right, on the label |
+| Output stats `(max)`       | `Open Settings to raise Max new tokens`                                               | left                |
+| Random smash               | `Apply one random smash and run`                                                      | top                 |
+| Smash                      | `Run with the smashes currently applied`                                              | top                 |
+| Clear all                  | `Restore every smash and clear Smashed output`                                        | top                 |
 
 ## 7. Inspector
 
@@ -475,21 +476,21 @@ Residual smash is Cut residual on `wire_attn` or `wire_mlp`. One action per resi
 
 LM head Advanced uses two groups, **Ban** and **Nth best**.
 
-**Ban** hides tokens from the next pick. A charset ban hits a token if it contains any character from that subset. Vowels match `a, e, i, o, u` in any case. Punctuation is any Unicode punctuation character. Ban words are comma-separated. A token is banned if its decoded text contains any custom word, case-insensitive.
+**Ban** hides tokens from the next pick. A charset ban hits a token if it contains any character from that subset. Vowels match `a, e, i, o, u` in any case. Punctuation is any Unicode punctuation character. Ban words are comma-separated. A token is banned if its decoded text contains any custom word as a substring, case-insensitive. Ban `red` also hides `tired`.
 
 **Nth best** picks that rank after bans. `1` is healthy. If fewer than N tokens remain, pick the last valid token.
 
-| Mini-graph part | Group    | Parameters                  | Healthy | Formula                       | Effect                                |
-| :-------------- | :------- | :-------------------------- | :------ | :---------------------------- | :------------------------------------ |
-| Final RMSNorm   | -        | Bypass                      | Off     | bypass ? x : RMSNorm(x)       | On bypasses final normalization       |
-| LM head         | Ban      | Ban EOS                     | Off     | EOS logits `-Inf` when On     | Model cannot stop                     |
-| LM head         | Ban      | Ban digits                  | Off     | Mask `0-9`                    | Forces spelled numbers or failed math |
-| LM head         | Ban      | Ban vowels                  | Off     | Mask `a,e,i,o,u`, any case    | Gibberish                             |
-| LM head         | Ban      | Ban punct.                  | Off     | Mask Unicode punctuation      | Run-on stream                         |
-| LM head         | Ban      | Ban spaces                  | Off     | Mask whitespace               | Glued tokens                          |
-| LM head         | Ban      | Ban non-ASCII               | Off     | Mask char code `> 127`        | Blocks emoji, accents, CJK            |
-| LM head         | Ban      | Ban words (comma-separated) | empty   | Mask tokens containing a word | Ban `purple`, `2`, `two`              |
-| LM head         | Nth best | Nth best                    | `1`     | Pick that rank after bans     | `2` talks like a surrealist           |
+| Mini-graph part | Group    | Parameters                  | Healthy | Formula                                      | Effect                                             |
+| :-------------- | :------- | :-------------------------- | :------ | :------------------------------------------- | :------------------------------------------------- |
+| Final RMSNorm   | -        | Bypass                      | Off     | bypass ? x : RMSNorm(x)                      | On bypasses final normalization                    |
+| LM head         | Ban      | Ban EOS                     | Off     | EOS logits `-Inf` when On                    | Model cannot stop                                  |
+| LM head         | Ban      | Ban digits                  | Off     | Mask `0-9`                                   | Forces spelled numbers or failed math              |
+| LM head         | Ban      | Ban vowels                  | Off     | Mask `a,e,i,o,u`, any case                   | Gibberish                                          |
+| LM head         | Ban      | Ban punct.                  | Off     | Mask Unicode punctuation                     | Run-on stream                                      |
+| LM head         | Ban      | Ban spaces                  | Off     | Mask whitespace                              | Glued tokens                                       |
+| LM head         | Ban      | Ban non-ASCII               | Off     | Mask char code `> 127`                       | Blocks emoji, accents, CJK                         |
+| LM head         | Ban      | Ban words (comma-separated) | empty   | Mask tokens containing a word as a substring | Ban `purple`, `2`, `two`. `red` also hides `tired` |
+| LM head         | Nth best | Nth best                    | `1`     | Pick that rank after bans                    | `2` talks like a surrealist                        |
 
 ## 9. Models
 
