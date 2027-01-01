@@ -217,7 +217,7 @@ function headFields(smash: Smash, locked: boolean): string {
     <fieldset class="${bansActive(smash.bans) ? "changed" : ""}">
       <legend>Ban</legend>
       <div class="ban-grid">
-        ${banSwitch("Ban EOS", "eos", bans.eos, "Hide end-of-answer tokens (model EOS token ids)", locked)}
+        ${banSwitch("Ban EOS", "eos", bans.eos, "Stop the model from ending its answer (model EOS token ids)", locked)}
         ${banSwitch("Ban digits", "digits", bans.digits, "Hide tokens that contain 0-9", locked)}
         ${banSwitch("Ban vowels", "vowels", bans.vowels, "Hide tokens that contain a, e, i, o, or u, any case (/[aeiou]/i)", locked)}
         ${banSwitch("Ban punct.", "punct", bans.punct, "Hide tokens that contain punctuation (/\\p{P}/u)", locked)}
