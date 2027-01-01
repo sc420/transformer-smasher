@@ -5,13 +5,11 @@ Smash a real LLM in the browser.
 ![Transformer smasher](web/public/og.png)
 
 - Demo: <https://sc420.github.io/transformer-smasher/>
-- Hugging Face:
+- Hugging Face hosting models for demo:
   - [SmolLM2 360M](https://huggingface.co/sc420/SmolLM2-360M-smasher-onnx)
   - [Llama 3.2 1B](https://huggingface.co/sc420/Llama-3.2-1B-smasher-onnx)
   - [Qwen2.5 1.5B](https://huggingface.co/sc420/Qwen2.5-1.5B-smasher-onnx)
   - [Qwen2.5 3B](https://huggingface.co/sc420/Qwen2.5-3B-smasher-onnx)
-
-The page reads those Hub repos. Product notes live in `docs/`.
 
 Built with Llama.
 
