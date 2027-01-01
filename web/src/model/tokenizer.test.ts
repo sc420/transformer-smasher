@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { banWords, bannedTokenIds, buildBanLists, formatChatPrompt } from "./tokenizer";
+import {
+  banWords,
+  bannedTokenIds,
+  buildBanLists,
+  encodeChatPrompt,
+  formatChatPrompt,
+} from "./tokenizer";
 
 const llamaTemplate = [
   "{{- bos_token }}",
@@ -76,6 +82,60 @@ describe("formatChatPrompt", () => {
   });
 });
 
+describe("encodeChatPrompt", () => {
+  it("encodes the full chat string when tokenizer smash is off", () => {
+    const ids = encodeChatPrompt(
+      llamaTemplate,
+      "Hi",
+      "<|begin_of_text|>",
+      "<|eot_id|>",
+      encodeChars,
+    );
+
+    expect(ids).toEqual(encodeChars(formatChatPrompt(llamaTemplate, "Hi", "<|begin_of_text|>", "<|eot_id|>")));
+  });
+
+  it("reverses only the user prompt tokens", () => {
+    const healthy = encodeChatPrompt(
+      llamaTemplate,
+      "Hi",
+      "<|begin_of_text|>",
+      "<|eot_id|>",
+      encodeChars,
+    );
+    const smashed = encodeChatPrompt(
+      llamaTemplate,
+      "Hi",
+      "<|begin_of_text|>",
+      "<|eot_id|>",
+      encodeChars,
+      { splitChars: false, reverseTokens: true },
+    );
+    const user = encodeChars("Hi");
+    const start = indexOfSlice(healthy, user);
+
+    expect(smashed.slice(0, start)).toEqual(healthy.slice(0, start));
+    expect(smashed.slice(start, start + user.length)).toEqual([...user].reverse());
+    expect(smashed.slice(start + user.length)).toEqual(healthy.slice(start + user.length));
+  });
+
+  it("splits prompt characters first, then reverses", () => {
+    const smashed = encodeChatPrompt(
+      llamaTemplate,
+      "Hi",
+      "<|begin_of_text|>",
+      "<|eot_id|>",
+      encodeChars,
+      { splitChars: true, reverseTokens: true },
+    );
+    const chars = [...encodeChars("H"), ...encodeChars("i")].reverse();
+    const start = indexOfSlice(smashed, chars);
+
+    expect(start).toBeGreaterThan(0);
+    expect(smashed.slice(start, start + chars.length)).toEqual(chars);
+  });
+});
+
 describe("buildBanLists", () => {
   it("marks charset hits from decoded token text", () => {
     const lists = buildBanLists((id) => ["2", "A", "-", " hi", "猫", "，"][id], 6);
@@ -115,6 +175,19 @@ describe("bannedTokenIds", () => {
     expect(bannedIds(banned)).toEqual([0, 1, 2]);
   });
 });
+
+function encodeChars(text: string): number[] {
+  return Array.from(text).map((char) => char.charCodeAt(0));
+}
+
+function indexOfSlice(ids: readonly number[], slice: readonly number[]): number {
+  for (let start = 0; start <= ids.length - slice.length; start += 1) {
+    if (slice.every((id, index) => ids[start + index] === id)) {
+      return start;
+    }
+  }
+  return -1;
+}
 
 function bannedIds(banned: Uint8Array): number[] {
   const ids: number[] = [];

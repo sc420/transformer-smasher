@@ -18,30 +18,37 @@ import {
   type Settings,
 } from "./settings";
 import {
+  bansActive,
+  embeddingHealthy,
+  headHealthy,
   healthyNumber,
   healthySmash,
   HEALTHY_NTH_BEST,
   HEALTHY_SCALE,
-  bansActive,
-  headHealthy,
   isHealthy,
   layerHealthy,
   layerMuted,
   muteLayer,
   packFeeds,
   pickSecondBest,
+  resetEmbedding,
   resetHead,
   resetLayer,
+  resetTokenizer,
   selectLayer,
   setAttnScale,
   setAttnSkip,
   setBan,
+  setEmbedScale,
   setFinalSkip,
   setMlpScale,
   setMlpSkip,
   setNthBest,
+  setReverseTokens,
+  setSplitChars,
   setWireOff,
   smashCount,
+  tokenizerHealthy,
   type Selection,
   type Smash,
 } from "./state";
@@ -220,13 +227,74 @@ function draw(): void {
     {
       smash,
       selection,
-      tokenCount: tokenizer.encodePrompt(promptEl.value).length,
+      tokenCount: tokenizer.encodePrompt(promptEl.value, {
+        splitChars: smash.splitChars,
+        reverseTokens: smash.reverseTokens,
+      }).length,
       width: config.hiddenSize,
       vocab: config.vocabSize,
       locked: running,
     },
     {
       onSelect: choose,
+      onReset: () => {
+        if (running) {
+          return;
+        }
+        if (selection.kind === "tokenizer") {
+          smash = resetTokenizer(currentSmash());
+        } else if (selection.kind === "embedding") {
+          smash = resetEmbedding(currentSmash());
+        } else if (selection.kind === "layer") {
+          smash = resetLayer(currentSmash(), selection.layer);
+        } else if (selection.kind === "head") {
+          smash = resetHead(currentSmash());
+        }
+        draw();
+      },
+      onSplitChars: (on) => {
+        if (running) {
+          return;
+        }
+        smash = setSplitChars(currentSmash(), on);
+        draw();
+      },
+      onReverseTokens: (on) => {
+        if (running) {
+          return;
+        }
+        smash = setReverseTokens(currentSmash(), on);
+        draw();
+      },
+      onScale: (part, raw) => {
+        if (running) {
+          return;
+        }
+        const scale = healthyNumber(raw, HEALTHY_SCALE);
+        if (part === "embed") {
+          if (selection.kind !== "embedding") {
+            return;
+          }
+          smash = setEmbedScale(currentSmash(), scale);
+        } else if (selection.kind === "layer") {
+          smash = part === "attn"
+            ? setAttnScale(currentSmash(), selection.layer, scale)
+            : setMlpScale(currentSmash(), selection.layer, scale);
+        } else {
+          return;
+        }
+        const input = inspectorEl.querySelector<HTMLInputElement>(`[data-scale="${part}"]`);
+        if (input && input.value !== String(scale) && document.activeElement !== input) {
+          input.value = String(scale);
+        }
+        refreshLooks();
+        markChanged(`[data-scale="${part}"]`, scale !== HEALTHY_SCALE);
+        refreshScaleReset(part, scale);
+        refreshLayerActions();
+        refreshSoloActions();
+        syncRunButtons();
+        syncClearAll();
+      },
       onMuteLayer: () => {
         if (running || selection.kind !== "layer") {
           return;
@@ -234,14 +302,18 @@ function draw(): void {
         smash = muteLayer(currentSmash(), selection.layer);
         draw();
       },
-      onReset: () => {
+      onSkip: (part, skip) => {
         if (running) {
           return;
         }
-        if (selection.kind === "layer") {
-          smash = resetLayer(currentSmash(), selection.layer);
-        } else if (selection.kind === "head") {
-          smash = resetHead(currentSmash());
+        if (selection.kind === "layer" && part === "attn_norm") {
+          smash = setAttnSkip(currentSmash(), selection.layer, skip);
+        } else if (selection.kind === "layer" && part === "mlp_norm") {
+          smash = setMlpSkip(currentSmash(), selection.layer, skip);
+        } else if (selection.kind === "layer" && (part === "wire_attn" || part === "wire_mlp")) {
+          smash = setWireOff(currentSmash(), selection.layer, part, skip);
+        } else if (part === "final_norm") {
+          smash = setFinalSkip(currentSmash(), skip);
         }
         draw();
       },
@@ -259,40 +331,6 @@ function draw(): void {
         }
         selection = { kind: "head", part: "lm_head" };
         smash = pickSecondBest(currentSmash());
-        draw();
-      },
-      onScale: (part, raw) => {
-        if (running || selection.kind !== "layer") {
-          return;
-        }
-        const scale = healthyNumber(raw, HEALTHY_SCALE);
-        smash = part === "attn"
-          ? setAttnScale(currentSmash(), selection.layer, scale)
-          : setMlpScale(currentSmash(), selection.layer, scale);
-        const input = inspectorEl.querySelector<HTMLInputElement>(`[data-scale="${part}"]`);
-        if (input && input.value !== String(scale) && document.activeElement !== input) {
-          input.value = String(scale);
-        }
-        refreshLooks();
-        markChanged(`[data-scale="${part}"]`, scale !== HEALTHY_SCALE);
-        refreshScaleReset(part, scale);
-        refreshLayerActions();
-        syncRunButtons();
-        syncClearAll();
-      },
-      onSkip: (part, skip) => {
-        if (running) {
-          return;
-        }
-        if (part === "final_norm") {
-          smash = setFinalSkip(currentSmash(), skip);
-        } else if (selection.kind === "layer" && part === "attn_norm") {
-          smash = setAttnSkip(currentSmash(), selection.layer, skip);
-        } else if (selection.kind === "layer" && part === "mlp_norm") {
-          smash = setMlpSkip(currentSmash(), selection.layer, skip);
-        } else if (selection.kind === "layer" && (part === "wire_attn" || part === "wire_mlp")) {
-          smash = setWireOff(currentSmash(), selection.layer, part, skip);
-        }
         draw();
       },
       onBan: (key, on) => {
@@ -345,7 +383,7 @@ function markChanged(selector: string, changed: boolean): void {
   host?.classList.toggle("changed", changed);
 }
 
-function refreshScaleReset(part: "attn" | "mlp", scale: number): void {
+function refreshScaleReset(part: "embed" | "attn" | "mlp", scale: number): void {
   const reset = inspectorEl.querySelector<HTMLButtonElement>(`[data-reset-scale="${part}"]`);
   if (reset) {
     reset.hidden = scale === HEALTHY_SCALE;
@@ -373,6 +411,20 @@ function refreshBanHeading(): void {
     return;
   }
   fieldset.classList.toggle("changed", bansActive(currentSmash().bans));
+}
+
+function refreshSoloActions(): void {
+  if (selection.kind !== "tokenizer" && selection.kind !== "embedding") {
+    return;
+  }
+  const reset = inspectorEl.querySelector<HTMLButtonElement>("[data-reset]");
+  if (!reset) {
+    return;
+  }
+  const pageSmash = currentSmash();
+  reset.disabled = selection.kind === "tokenizer"
+    ? tokenizerHealthy(pageSmash)
+    : embeddingHealthy(pageSmash);
 }
 
 function refreshHeadActions(): void {
@@ -534,6 +586,10 @@ async function writeGenerated(
     {
       banned: bannedTokenIds(tokenizer.banLists, runSmashState.bans, config.eosTokenIds),
       nthBest: runSmashState.nthBest,
+    },
+    {
+      splitChars: runSmashState.splitChars,
+      reverseTokens: runSmashState.reverseTokens,
     },
     (partial, tokens, ids) => {
       if (!isCurrent(id)) {

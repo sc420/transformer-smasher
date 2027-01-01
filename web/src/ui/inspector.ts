@@ -1,9 +1,11 @@
 import {
   bansActive,
+  embeddingHealthy,
   headHealthy,
   layerHealthy,
   layerMuted,
   partLook,
+  tokenizerHealthy,
   type HeadPart,
   type LayerPart,
   type Selection,
@@ -21,16 +23,18 @@ export type InspectorView = {
   locked: boolean;
 };
 
-export type SkipPart = "attn_norm" | "mlp_norm" | "final_norm" | "wire_attn" | "wire_mlp";
+export type SkipPart = "attn_norm" | "mlp_norm" | "wire_attn" | "wire_mlp" | "final_norm";
 
 export type InspectorHandlers = {
   onSelect: (selection: Selection) => void;
-  onMuteLayer: () => void;
   onReset: () => void;
+  onSplitChars: (on: boolean) => void;
+  onReverseTokens: (on: boolean) => void;
+  onScale: (part: "embed" | "attn" | "mlp", raw: string) => void;
+  onMuteLayer: () => void;
+  onSkip: (part: SkipPart, skip: boolean) => void;
   onBanEos: () => void;
   onPickSecondBest: () => void;
-  onScale: (part: "attn" | "mlp", raw: string) => void;
-  onSkip: (part: SkipPart, skip: boolean) => void;
   onBan: (key: "eos" | "digits" | "vowels" | "punct" | "spaces" | "nonAscii", on: boolean) => void;
   onBanWords: (words: string) => void;
   onNthBest: (raw: string) => void;
@@ -60,14 +64,20 @@ export function drawInspector(
 }
 
 function miniGraph(view: InspectorView): string {
-  if (view.selection.kind === "head") {
-    return headGraph(view);
+  if (view.selection.kind === "tokenizer") {
+    return soloGraph(view, "Tokenizer", "data-tokenizer");
   }
-  const layer = view.selection.layer;
-  return `
-    ${layerBlock(view, layer, "wire_attn", "attn_norm", "RMSNorm", "attn", "Attention", true, false)}
-    ${layerBlock(view, layer, "wire_mlp", "mlp_norm", "RMSNorm", "mlp", "MLP", false, true)}
-  `;
+  if (view.selection.kind === "embedding") {
+    return soloGraph(view, "Token embedding", "data-embedding");
+  }
+  if (view.selection.kind === "layer") {
+    const layer = view.selection.layer;
+    return `
+      ${layerBlock(view, layer, "wire_attn", "attn_norm", "RMSNorm", "attn", "Attention", true, false)}
+      ${layerBlock(view, layer, "wire_mlp", "mlp_norm", "RMSNorm", "mlp", "MLP", false, true)}
+    `;
+  }
+  return headGraph(view);
 }
 
 function layerBlock(
@@ -119,6 +129,18 @@ function layerBlock(
   `;
 }
 
+function soloGraph(view: InspectorView, label: string, data: string): string {
+  return `
+    <div class="head-graph">
+      ${stackRow(
+        pillButton(label, partLook(view.smash, view.selection), true, data),
+        undefined,
+        "rail-start rail-end",
+      )}
+    </div>
+  `;
+}
+
 function headGraph(view: InspectorView): string {
   return `
     <div class="head-graph">
@@ -146,6 +168,12 @@ function headGraph(view: InspectorView): string {
 }
 
 function targetName(selection: Selection): string {
+  if (selection.kind === "tokenizer") {
+    return "Tokenizer";
+  }
+  if (selection.kind === "embedding") {
+    return "Token embedding";
+  }
   if (selection.kind === "layer") {
     return `Layer ${selection.layer}`;
   }
@@ -154,6 +182,14 @@ function targetName(selection: Selection): string {
 
 function quickActions(view: InspectorView): string {
   const { selection, smash, locked } = view;
+  if (selection.kind === "tokenizer") {
+    const resetOff = locked || tokenizerHealthy(smash) ? "disabled" : "";
+    return `<button type="button" class="outline" data-reset ${resetOff}>Reset tokenizer</button>`;
+  }
+  if (selection.kind === "embedding") {
+    const resetOff = locked || embeddingHealthy(smash) ? "disabled" : "";
+    return `<button type="button" class="outline" data-reset ${resetOff}>Reset embedding</button>`;
+  }
   if (selection.kind === "layer") {
     const muteOff = locked || layerMuted(smash, selection.layer) ? "disabled" : "";
     const resetOff = locked || layerHealthy(smash, selection.layer) ? "disabled" : "";
@@ -173,12 +209,31 @@ function quickActions(view: InspectorView): string {
 }
 
 function advancedFields(view: InspectorView): string {
-  if (view.selection.kind === "head") {
-    return view.selection.part === "final_norm"
-      ? skipField("Final RMSNorm", "Bypass RMSNorm", view.smash.finalSkip, "final_norm", view.locked)
-      : headFields(view.smash, view.locked);
+  if (view.selection.kind === "tokenizer") {
+    return tokenizerFields(view.smash, view.locked);
   }
-  const { smash, selection, locked } = view;
+  if (view.selection.kind === "embedding") {
+    return scaleField(
+      "Embedding scale",
+      view.smash.embedScale,
+      "embed",
+      "Multiply the token vectors",
+      view.locked,
+    );
+  }
+  if (view.selection.kind === "layer") {
+    return layerFields(view.smash, view.selection, view.locked);
+  }
+  return view.selection.part === "final_norm"
+    ? skipField("Final RMSNorm", "Bypass RMSNorm", view.smash.finalSkip, "final_norm", view.locked)
+    : headFields(view.smash, view.locked);
+}
+
+function layerFields(
+  smash: Smash,
+  selection: Extract<Selection, { kind: "layer" }>,
+  locked: boolean,
+): string {
   const layer = selection.layer;
   if (selection.part === "attn_norm") {
     return skipField(
@@ -208,6 +263,42 @@ function advancedFields(view: InspectorView): string {
     return skipField("Residual stream", "Cut residual", smash.wireAttnOff[layer], "wire_attn", locked);
   }
   return skipField("Residual stream", "Cut residual", smash.wireMlpOff[layer], "wire_mlp", locked);
+}
+
+function tokenizerFields(smash: Smash, locked: boolean): string {
+  return `
+    ${tokenizerSwitch(
+      "Split to characters",
+      "split-chars",
+      smash.splitChars,
+      "Encode each prompt character as its own token",
+      locked,
+    )}
+    ${tokenizerSwitch(
+      "Reverse tokens",
+      "reverse-tokens",
+      smash.reverseTokens,
+      "Reverse the prompt token order",
+      locked,
+    )}
+  `;
+}
+
+function tokenizerSwitch(
+  label: string,
+  key: "split-chars" | "reverse-tokens",
+  on: boolean,
+  title: string,
+  locked: boolean,
+): string {
+  return `
+    <div class="advanced-block ${on ? "changed" : ""}">
+      <label class="${on ? "changed" : ""}" title="${title}" data-tooltip-placement="right">
+        <input type="checkbox" role="switch" data-${key} ${on ? "checked" : ""} ${lockAttr(locked)} />
+        ${label}
+      </label>
+    </div>
+  `;
 }
 
 function headFields(smash: Smash, locked: boolean): string {
@@ -242,7 +333,7 @@ function headFields(smash: Smash, locked: boolean): string {
 function scaleField(
   label: string,
   value: number,
-  part: "attn" | "mlp",
+  part: "embed" | "attn" | "mlp",
   title: string,
   locked: boolean,
 ): string {
@@ -300,6 +391,12 @@ function lockAttr(locked: boolean): string {
 
 function shapeLine(view: InspectorView): string {
   const tokens = `${view.tokenCount} tokens`;
+  if (view.selection.kind === "tokenizer") {
+    return `Input: prompt text<br>Output: ${tokens}`;
+  }
+  if (view.selection.kind === "embedding") {
+    return `Input: ${tokens}<br>Output: ${tokens} × ${view.width}`;
+  }
   if (view.selection.kind === "head" && view.selection.part === "lm_head") {
     return `Input: ${tokens} × ${view.width}<br>Output: ${tokens} × ${view.vocab} vocab scores`;
   }
@@ -311,6 +408,31 @@ function bindInspector(
   view: InspectorView,
   handlers: InspectorHandlers,
 ): void {
+  root.querySelector("[data-reset]")?.addEventListener("click", handlers.onReset);
+  root.querySelector<HTMLInputElement>("[data-split-chars]")?.addEventListener("change", (event) => {
+    handlers.onSplitChars((event.target as HTMLInputElement).checked);
+  });
+  root.querySelector<HTMLInputElement>("[data-reverse-tokens]")?.addEventListener("change", (event) => {
+    handlers.onReverseTokens((event.target as HTMLInputElement).checked);
+  });
+  for (const input of root.querySelectorAll<HTMLInputElement>("[data-scale]")) {
+    input.addEventListener("input", () => {
+      handlers.onScale(input.dataset.scale as "embed" | "attn" | "mlp", input.value);
+    });
+  }
+  for (const button of root.querySelectorAll<HTMLButtonElement>("[data-chip-scale]")) {
+    button.addEventListener("click", () => {
+      handlers.onScale(
+        button.dataset.chipScale as "embed" | "attn" | "mlp",
+        button.dataset.value ?? "1",
+      );
+    });
+  }
+  for (const button of root.querySelectorAll<HTMLButtonElement>("[data-reset-scale]")) {
+    button.addEventListener("click", () => {
+      handlers.onScale(button.dataset.resetScale as "embed" | "attn" | "mlp", "1");
+    });
+  }
   for (const button of root.querySelectorAll<HTMLButtonElement>("[data-part]")) {
     button.addEventListener("click", () => {
       if (view.selection.kind !== "layer") {
@@ -323,6 +445,12 @@ function bindInspector(
       });
     });
   }
+  root.querySelector("[data-mute]")?.addEventListener("click", handlers.onMuteLayer);
+  for (const input of root.querySelectorAll<HTMLInputElement>("[data-skip]")) {
+    input.addEventListener("change", () => {
+      handlers.onSkip(input.dataset.skip as SkipPart, input.checked);
+    });
+  }
   for (const button of root.querySelectorAll<HTMLButtonElement>("[data-head-part]")) {
     button.addEventListener("click", () => {
       handlers.onSelect({
@@ -331,31 +459,8 @@ function bindInspector(
       });
     });
   }
-  root.querySelector("[data-mute]")?.addEventListener("click", handlers.onMuteLayer);
-  root.querySelector("[data-reset]")?.addEventListener("click", handlers.onReset);
   root.querySelector("[data-ban-eos]")?.addEventListener("click", handlers.onBanEos);
   root.querySelector("[data-second]")?.addEventListener("click", handlers.onPickSecondBest);
-
-  for (const input of root.querySelectorAll<HTMLInputElement>("[data-scale]")) {
-    input.addEventListener("input", () => {
-      handlers.onScale(input.dataset.scale as "attn" | "mlp", input.value);
-    });
-  }
-  for (const button of root.querySelectorAll<HTMLButtonElement>("[data-chip-scale]")) {
-    button.addEventListener("click", () => {
-      handlers.onScale(button.dataset.chipScale as "attn" | "mlp", button.dataset.value ?? "1");
-    });
-  }
-  for (const button of root.querySelectorAll<HTMLButtonElement>("[data-reset-scale]")) {
-    button.addEventListener("click", () => {
-      handlers.onScale(button.dataset.resetScale as "attn" | "mlp", "1");
-    });
-  }
-  for (const input of root.querySelectorAll<HTMLInputElement>("[data-skip]")) {
-    input.addEventListener("change", () => {
-      handlers.onSkip(input.dataset.skip as SkipPart, input.checked);
-    });
-  }
   for (const input of root.querySelectorAll<HTMLInputElement>("[data-ban]")) {
     input.addEventListener("change", () => {
       handlers.onBan(
@@ -377,6 +482,20 @@ export function refreshInspectorLooks(
   smash: Smash,
   selection: Selection,
 ): void {
+  const tokenizer = root.querySelector<HTMLButtonElement>("[data-tokenizer]");
+  if (tokenizer) {
+    tokenizer.className = `pill ${lookClass(
+      partLook(smash, { kind: "tokenizer" }),
+      selection.kind === "tokenizer",
+    )}`;
+  }
+  const embedding = root.querySelector<HTMLButtonElement>("[data-embedding]");
+  if (embedding) {
+    embedding.className = `pill ${lookClass(
+      partLook(smash, { kind: "embedding" }),
+      selection.kind === "embedding",
+    )}`;
+  }
   for (const button of root.querySelectorAll<HTMLButtonElement>("[data-part]")) {
     if (selection.kind !== "layer") {
       continue;

@@ -2,15 +2,20 @@ import {
   healthySmash,
   muteLayer,
   pickSecondBest,
+  selectEmbedding,
   selectHead,
   selectLayer,
+  selectTokenizer,
+  setSplitChars,
+  setReverseTokens,
+  setEmbedScale,
   setAttnScale,
   setAttnSkip,
-  setBan,
-  setFinalSkip,
   setMlpScale,
   setMlpSkip,
   setWireOff,
+  setFinalSkip,
+  setBan,
   type LayerPart,
   type Selection,
   type Smash,
@@ -22,6 +27,9 @@ export type RandomSmashResult = {
 };
 
 export type RandomTarget =
+  | { kind: "split_chars" }
+  | { kind: "reverse_tokens" }
+  | { kind: "embed" }
   | { kind: "layer"; layer: number; part: LayerPart }
   | { kind: "final_norm" }
   | { kind: "ban_eos" }
@@ -39,14 +47,14 @@ const LAYER_PARTS: LayerPart[] = [
 const CURATED: Array<(smash: Smash) => RandomSmashResult> = [
   (smash) => ({ smash: pickSecondBest(smash), selection: selectHead() }),
   (smash) => ({ smash: setBan(smash, "digits", true), selection: selectHead() }),
-  (smash) => {
-    const layer = smash.attnScale.length - 1;
-    return { smash: muteLayer(smash, layer), selection: selectLayer(layer) };
-  },
-  (smash) => {
-    const layer = Math.floor(smash.attnScale.length / 2);
-    return { smash: muteLayer(smash, layer), selection: selectLayer(layer) };
-  },
+  (smash) => ({
+    smash: setReverseTokens(smash, true),
+    selection: selectTokenizer(),
+  }),
+  (smash) => ({
+    smash: setAttnScale(smash, 11, -1),
+    selection: { kind: "layer", layer: 11, part: "attn" },
+  }),
   (smash) => ({ smash: muteLayer(smash, 0), selection: selectLayer(0) }),
 ];
 
@@ -69,7 +77,11 @@ function randomSmash(smash: Smash, random: () => number): RandomSmashResult {
 }
 
 export function smashTargets(numLayers: number): RandomTarget[] {
-  const targets: RandomTarget[] = [];
+  const targets: RandomTarget[] = [
+    { kind: "split_chars" },
+    { kind: "reverse_tokens" },
+    { kind: "embed" },
+  ];
   for (let layer = 0; layer < numLayers; layer += 1) {
     for (const part of LAYER_PARTS) {
       targets.push({ kind: "layer", layer, part });
@@ -84,6 +96,25 @@ function applyTarget(
   target: RandomTarget,
   random: () => number,
 ): RandomSmashResult {
+  if (target.kind === "split_chars") {
+    return {
+      smash: setSplitChars(smash, true),
+      selection: selectTokenizer(),
+    };
+  }
+  if (target.kind === "reverse_tokens") {
+    return {
+      smash: setReverseTokens(smash, true),
+      selection: selectTokenizer(),
+    };
+  }
+  if (target.kind === "embed") {
+    const scale = random() < 0.5 ? 0 : -1;
+    return { smash: setEmbedScale(smash, scale), selection: selectEmbedding() };
+  }
+  if (target.kind === "layer") {
+    return layerPartSmash(smash, target.layer, target.part, random);
+  }
   if (target.kind === "final_norm") {
     return {
       smash: setFinalSkip(smash, true),
@@ -93,10 +124,7 @@ function applyTarget(
   if (target.kind === "ban_eos") {
     return { smash: setBan(smash, "eos", true), selection: selectHead() };
   }
-  if (target.kind === "second_best") {
-    return { smash: pickSecondBest(smash), selection: selectHead() };
-  }
-  return layerPartSmash(smash, target.layer, target.part, random);
+  return { smash: pickSecondBest(smash), selection: selectHead() };
 }
 
 function layerPartSmash(

@@ -51,6 +51,7 @@ class _Session:
         values = [
             _Value("input_ids", type="tensor(int64)"),
             _Value("attention_mask", type="tensor(int64)"),
+            _Value("embed_scale"),
             *[_Value(name) for name in PACKED_SMASH_INPUTS],
             _Value("final_norm"),
         ]
@@ -171,6 +172,7 @@ def test_greedy_onnx_answer_stops_on_eos_and_feeds_scale(
     assert len(session.feeds) == 2
     assert session.feeds[0]["attn_scale"].tolist()[0] == 0.0
     assert session.feeds[0]["attn_scale"].shape == (NUM_LAYERS,)
+    assert float(session.feeds[0]["embed_scale"]) == 1.0
     assert float(session.feeds[0]["final_norm"]) == 1.0
     assert session.feeds[1]["input_ids"].tolist() == [[3]]
     assert session.feeds[1]["past_key_values.0.key"].shape[2] == 2

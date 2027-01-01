@@ -61,8 +61,8 @@ tags:
 
 # {model.display_name} smasher ONNX
 
-{notice}4-bit WebGPU ONNX export of {model.display_name}, with packed smash inputs
-for per-layer scales, RMSNorm skips, and residual disconnects. Weights come from [`{model.weights}`](https://huggingface.co/{model.weights}).
+{notice}4-bit WebGPU ONNX export of {model.display_name}, with smash inputs
+for embedding scale, per-layer scales, RMSNorm skips, residual disconnects, and final RMSNorm. Weights come from [`{model.weights}`](https://huggingface.co/{model.weights}).
 
 ## Files
 

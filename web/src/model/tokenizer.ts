@@ -25,11 +25,44 @@ export type BanFlags = {
   words: string;
 };
 
+export type PromptSmash = {
+  splitChars: boolean;
+  reverseTokens: boolean;
+};
+
+export const HEALTHY_PROMPT: PromptSmash = {
+  splitChars: false,
+  reverseTokens: false,
+};
+
 export type ChatTokenizer = {
-  encodePrompt: (prompt: string) => number[];
+  encodePrompt: (prompt: string, smash?: PromptSmash) => number[];
   decode: (ids: number[]) => string;
   banLists: BanLists;
 };
+
+export function encodeChatPrompt(
+  chatTemplate: string,
+  prompt: string,
+  bosToken: string | null,
+  eosToken: string | null,
+  encode: (text: string) => number[],
+  smash: PromptSmash = HEALTHY_PROMPT,
+): number[] {
+  const rendered = formatChatPrompt(chatTemplate, prompt, bosToken, eosToken);
+  if (!smash.splitChars && !smash.reverseTokens) {
+    return encode(rendered);
+  }
+  const content = promptSpan(rendered, prompt);
+  const start = rendered.indexOf(content);
+  const prefix = rendered.slice(0, start);
+  const suffix = rendered.slice(start + content.length);
+  return [
+    ...encode(prefix),
+    ...smashUserIds(content, rendered, prefix, suffix, encode, smash),
+    ...encode(suffix),
+  ];
+}
 
 export function formatChatPrompt(
   chatTemplate: string,
@@ -128,9 +161,15 @@ export async function loadTokenizer(
   const bosToken = tokenText(configRecord.bos_token);
   const eosToken = tokenText(configRecord.eos_token);
   return {
-    encodePrompt(prompt: string): number[] {
-      const text = formatChatPrompt(config.chatTemplate, prompt, bosToken, eosToken);
-      return tokenizer.encode(text, { add_special_tokens: false }).ids;
+    encodePrompt(prompt: string, smash: PromptSmash = HEALTHY_PROMPT): number[] {
+      return encodeChatPrompt(
+        config.chatTemplate,
+        prompt,
+        bosToken,
+        eosToken,
+        (text) => tokenizer.encode(text, { add_special_tokens: false }).ids,
+        smash,
+      );
     },
     decode(ids: number[]): string {
       return tokenizer.decode(ids, { skip_special_tokens: true }).trim();
@@ -140,6 +179,72 @@ export async function loadTokenizer(
       config.vocabSize,
     ),
   };
+}
+
+function promptSpan(rendered: string, prompt: string): string {
+  const trimmed = prompt.trim();
+  if (trimmed !== "" && rendered.includes(trimmed)) {
+    return trimmed;
+  }
+  if (prompt !== "" && rendered.includes(prompt)) {
+    return prompt;
+  }
+  throw new Error("Chat template is missing the user prompt.");
+}
+
+function smashUserIds(
+  content: string,
+  rendered: string,
+  prefix: string,
+  suffix: string,
+  encode: (text: string) => number[],
+  smash: PromptSmash,
+): number[] {
+  const ids = smash.splitChars
+    ? splitCharIds(content, encode)
+    : userIdsFromChat(rendered, prefix, suffix, content, encode);
+  return smash.reverseTokens ? ids.slice().reverse() : ids;
+}
+
+function splitCharIds(
+  content: string,
+  encode: (text: string) => number[],
+): number[] {
+  const ids: number[] = [];
+  for (const char of Array.from(content)) {
+    ids.push(...encode(char));
+  }
+  return ids;
+}
+
+function userIdsFromChat(
+  rendered: string,
+  prefix: string,
+  suffix: string,
+  content: string,
+  encode: (text: string) => number[],
+): number[] {
+  const full = encode(rendered);
+  const prefixIds = encode(prefix);
+  const suffixIds = encode(suffix);
+  const end = full.length - suffixIds.length;
+  if (
+    hasPrefix(full, prefixIds) &&
+    hasSuffix(full, suffixIds) &&
+    prefixIds.length <= end
+  ) {
+    return full.slice(prefixIds.length, end);
+  }
+  return encode(content);
+}
+
+function hasPrefix(ids: readonly number[], prefix: readonly number[]): boolean {
+  return prefix.every((id, index) => ids[index] === id);
+}
+
+function hasSuffix(ids: readonly number[], suffix: readonly number[]): boolean {
+  const start = ids.length - suffix.length;
+  return start >= 0 && suffix.every((id, index) => ids[start + index] === id);
 }
 
 function markIf(banned: Uint8Array, on: boolean, ids: readonly number[]): void {

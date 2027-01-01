@@ -6,6 +6,7 @@ import numpy as np
 import numpy.typing as npt
 
 from transformer_smasher.internal.onnx_patch import (
+    EMBED_SCALE_INPUT,
     FINAL_NORM_INPUT,
     PACKED_SMASH_INPUTS,
 )
@@ -25,7 +26,9 @@ def healthy_smash_feeds(
     dtype: npt.DTypeLike = np.float32,
 ) -> dict[str, npt.NDArray[np.floating]]:
     """Return rest values for every smash graph input."""
-    feeds: dict[str, npt.NDArray[np.floating]] = {}
+    feeds: dict[str, npt.NDArray[np.floating]] = {
+        EMBED_SCALE_INPUT: np.array(1.0, dtype=dtype),
+    }
     for name in PACKED_SMASH_INPUTS:
         feeds[name] = np.full((num_layers,), _HEALTHY_PACKED[name], dtype=dtype)
     feeds[FINAL_NORM_INPUT] = np.array(1.0, dtype=dtype)

@@ -12,6 +12,7 @@ from transformer_smasher.internal.smash_feeds import (
 def test_healthy_smash_feeds_three_layers_returns_rest_values() -> None:
     feeds = healthy_smash_feeds(3)
 
+    assert float(feeds["embed_scale"]) == 1.0
     assert feeds["attn_scale"].tolist() == [1.0, 1.0, 1.0]
     assert feeds["attn_norm"].tolist() == [1.0, 1.0, 1.0]
     assert feeds["mlp_scale"].tolist() == [1.0, 1.0, 1.0]
@@ -25,6 +26,7 @@ def test_healthy_smash_feeds_three_layers_returns_rest_values() -> None:
 def test_healthy_smash_feeds_float16_dtype_returns_float16() -> None:
     feeds = healthy_smash_feeds(2, dtype=np.float16)
 
+    assert feeds["embed_scale"].dtype == np.float16
     assert feeds["attn_scale"].dtype == np.float16
     assert feeds["final_norm"].dtype == np.float16
 

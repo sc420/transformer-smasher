@@ -1,8 +1,12 @@
 import {
+  embeddingLook,
   headLook,
   layerLook,
+  selectEmbedding,
   selectHead,
   selectLayer,
+  selectTokenizer,
+  tokenizerLook,
   type Look,
   type Selection,
   type Smash,
@@ -17,8 +21,19 @@ export function drawLlmStack(
 ): void {
   const top = root.scrollTop;
   const rows = [
-    readOnlyNode("Tokenizer", "Split text into tokens", "rail-start"),
-    readOnlyNode("Token embedding", "Look up a vector for each token"),
+    stackRow(
+      pillButton("Tokenizer", tokenizerLook(smash), selection.kind === "tokenizer", "data-tokenizer"),
+      undefined,
+      "rail-start",
+    ),
+    stackRow(
+      pillButton(
+        "Token embedding",
+        embeddingLook(smash),
+        selection.kind === "embedding",
+        "data-embedding",
+      ),
+    ),
   ];
   for (let layer = 0; layer < smash.attnScale.length; layer += 1) {
     rows.push(layerRow(layer, layerLook(smash, layer), isLayerSelected(selection, layer)));
@@ -29,6 +44,12 @@ export function drawLlmStack(
   root.innerHTML = rows.join("");
   root.scrollTop = top;
 
+  root.querySelector("[data-tokenizer]")?.addEventListener("click", () => {
+    onSelect(selectTokenizer());
+  });
+  root.querySelector("[data-embedding]")?.addEventListener("click", () => {
+    onSelect(selectEmbedding());
+  });
   for (const button of root.querySelectorAll<HTMLButtonElement>("[data-layer]")) {
     button.addEventListener("click", () => {
       onSelect(selectLayer(Number(button.dataset.layer)));

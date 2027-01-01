@@ -4,6 +4,7 @@ import {
   type ModelConfig,
 } from "./config";
 import {
+  EMBED_SCALE_INPUT,
   FINAL_NORM_INPUT,
   PACKED_SMASH_INPUTS,
   type SmashFeeds,
@@ -11,7 +12,7 @@ import {
 import { cacheHasModel, downloadLabel, loadModelBytes } from "./cache";
 import { lastTokenLogits, pickNextToken } from "./logits";
 import { DEFAULT_MAX_NEW_TOKENS } from "../settings";
-import type { ChatTokenizer } from "./tokenizer";
+import type { ChatTokenizer, PromptSmash } from "./tokenizer";
 
 export const ALL_TOKENS_BANNED = "All tokens banned";
 
@@ -82,6 +83,7 @@ export class SmashModel {
     prompt: string,
     smash: SmashFeeds,
     pick: PickOptions,
+    promptSmash: PromptSmash,
     onToken: (text: string, tokens: number, ids: readonly number[]) => void,
     maxNewTokens = DEFAULT_MAX_NEW_TOKENS,
     signal?: AbortSignal,
@@ -91,7 +93,7 @@ export class SmashModel {
     const smashInputs = smashTensors(smash);
     const generated: number[] = [];
     let past = emptyPast(config);
-    let ids = tokenizer.encodePrompt(prompt);
+    let ids = tokenizer.encodePrompt(prompt, promptSmash);
 
     try {
       for (let step = 0; step < maxNewTokens; step += 1) {
@@ -253,7 +255,9 @@ function throwIfAborted(signal?: AbortSignal): void {
 }
 
 function smashTensors(feeds: SmashFeeds): Record<string, ort.Tensor> {
-  const tensors: Record<string, ort.Tensor> = {};
+  const tensors: Record<string, ort.Tensor> = {
+    [EMBED_SCALE_INPUT]: new ort.Tensor("float32", feeds.embed_scale, []),
+  };
   for (const name of PACKED_SMASH_INPUTS) {
     tensors[name] = new ort.Tensor("float32", feeds[name], [feeds[name].length]);
   }

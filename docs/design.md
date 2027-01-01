@@ -12,7 +12,7 @@
 ### 1.2 AI beginners
 
 1. Pick from Prompt presets, or type a prompt.
-2. Click a layer or the Final RMSNorm + LM head. Hit a Quick action, or use Advanced.
+2. Click a smashable node in the LLM stack. Hit a Quick action, or use Advanced.
 3. Hit **Smash**. Compare the two outputs.
 
 ### 1.3 AI experts
@@ -94,21 +94,21 @@ Inspector
 
 ### 3.2 Console
 
-| Control        | Does                                                                                          |
-| :------------- | :-------------------------------------------------------------------------------------------- |
-| Model picker   | Device default on first paint. Change frees the old model and resets the page                 |
-| Settings       | Opens the settings panel. See **4. Settings panel**                                           |
-| Prompt box     | Default `What does 1 + 1 equal?`. Edit aborts the run and clears outputs. Empty disables run  |
-| Prompt presets | Built-in [proposal](./proposal.md) questions. Pick fills the prompt and clears outputs        |
-| Random smash   | Clear smashes, apply one pool smash, select it, then run. Filled accent                       |
-| Smash          | Run with the current smashes. Enabled after a smash. Filled accent                            |
-| Stop           | Halt generation. Shown text stays. Clicked button becomes **Stop** and keeps its width        |
-| Clear all      | Restore healthy smashes. Clear **Smashed output** only. Label is `Clear all (3)` at 3 smashes |
-| Healthy output | Streamed healthy answer. Token IDs when **Show token IDs** is on                              |
-| Smashed output | Streamed smashed answer. Token IDs when **Show token IDs** is on                              |
-| Output stats   | Right of each label. `18.4 tok/s · 42 tok`. At the cap, add `(max)`, which opens Settings     |
-| Status line    | Load stage, ready, running, or the error. See **5. Progress and cache**                       |
-| Error details  | After an error. Opens the message and stack. Also writes the console                          |
+| Control        | Does                                                                                                             |
+| :------------- | :--------------------------------------------------------------------------------------------------------------- |
+| Model picker   | Device default on first paint. Change frees the old model and resets the page                                    |
+| Settings       | Opens the settings panel. See **4. Settings panel**                                                              |
+| Prompt box     | Default `What does 1 + 1 equal?`. Edit aborts the run, clears outputs, and keeps smash state. Empty disables run |
+| Prompt presets | Built-in [proposal](./proposal.md) questions. Pick fills the prompt, clears outputs, and keeps smash state       |
+| Random smash   | Clear smashes, apply one pool smash, select it, then run. Filled accent                                          |
+| Smash          | Run with the current smashes. Enabled after a smash. Filled accent                                               |
+| Stop           | Halt generation. Shown text stays. Clicked button becomes **Stop** and keeps its width                           |
+| Clear all      | Restore healthy smashes. Clear **Smashed output** only. Label is `Clear all (3)` at 3 smashes                    |
+| Healthy output | Streamed healthy answer. Token IDs when **Show token IDs** is on                                                 |
+| Smashed output | Streamed smashed answer. Token IDs when **Show token IDs** is on                                                 |
+| Output stats   | Right of each label. `18.4 tok/s · 42 tok`. At the cap, add `(max)`, which opens Settings                        |
+| Status line    | Load stage, ready, running, or the error. See **5. Progress and cache**                                          |
+| Error details  | After an error. Opens the message and stack. Also writes the console                                             |
 
 **Stop** also disables the other run button. **Clear all** returns the buttons to first paint.
 
@@ -156,20 +156,18 @@ Live numbers use tabular figures, so `Downloading model 123 / 1100 MB · 11%`, `
 
 ### 3.6 Random smash pool
 
-| Click  | Pool                                |
-| :----- | :---------------------------------- |
-| 1 to 5 | Curated list below, in order        |
-| 6+     | Uniform random over smashable parts |
+| Click  | Pool                                                                       |
+| :----- | :------------------------------------------------------------------------- |
+| 1 to 5 | Curated list below, in order                                               |
+| 6+     | Uniform random over smashable parts, using toggles and preset actions only |
 
-| Order | Curated smash             |
-| :---- | :------------------------ |
-| 1     | Pick 2nd best token       |
-| 2     | Ban digits on the LM head |
-| 3     | Bypass the last layer     |
-| 4     | Bypass the middle layer   |
-| 5     | Bypass layer 0            |
-
-Later random picks one smashable part. Attention or MLP uses cut or invert. A bypass or cut part turns that smash on. Final RMSNorm, Ban EOS, and 2nd best each count as one part.
+| Order | Curated smash                | Feel                |
+| :---- | :--------------------------- | :------------------ |
+| 1     | Pick 2nd best token          | Slightly off        |
+| 2     | Ban digits                   | Stupid              |
+| 3     | Reverse tokens               | Absurd              |
+| 4     | Invert Attention on layer 11 | Broken logic, loops |
+| 5     | Bypass layer 0               | Brain dead          |
 
 ## 4. Settings panel
 
@@ -246,9 +244,9 @@ flowchart TB
 ### 6.2 LLM stack
 
 ```text
-o Tokenizer
+o [ Tokenizer ]
 |
-o Token embedding
+o [ Token embedding ]
 |
 o [ Layer 0 ]
 |
@@ -273,28 +271,43 @@ o Detokenizer
 | `┐` `┘`        | Mini-graph branch out, write back           |
 | `[* ... *]`    | Selected pill                               |
 
-| State    | Look         | When                                                                               |
-| :------- | :----------- | :--------------------------------------------------------------------------------- |
-| Healthy  | Muted gray   | Rest                                                                               |
-| Smashed  | Vivid orange | Any non-default state: cut, bypass, invert, ban, Nth best, or a scale other than 1 |
-| Selected | Outline      | Current target. Outline can sit on healthy or smashed                              |
-| Layer    | Vivid orange | Any inner smash, including cut and bypass                                          |
+| State    | Look         | When                                                  |
+| :------- | :----------- | :---------------------------------------------------- |
+| Healthy  | Muted gray   | Rest                                                  |
+| Smashed  | Vivid orange | Any non-default smash state                           |
+| Selected | Outline      | Current target. Outline can sit on healthy or smashed |
+| Layer    | Vivid orange | Any inner smash, including cut and bypass             |
 
 | Draw rule          | Detail                                                                                                |
 | :----------------- | :---------------------------------------------------------------------------------------------------- |
 | Stack              | Desktop and phone use this same vertical list                                                         |
 | One layer, one row | `Layer 0` matches the model files. Attention, MLP, and residual wires stay in the mini-graph          |
 | Same row height    | Read-only rows and pills share one row height. 6px gap between rows. The spine runs through every dot |
-| Read-only          | Tokenizer, Token embedding, Next token, Detokenizer. Tooltip on the right                             |
-| Clickable          | `o [ Layer N ]`, `o [ Final RMSNorm + LM head ]`                                                      |
+| Read-only          | Plain rows (`o Label`). Tooltip on the right                                                          |
+| Clickable          | Pill rows (`o [ Label ]`) open the inspector                                                          |
 | First paint        | Layer 0 is selected. Attention is the open part                                                       |
 | Last stack row     | The spine stops at the Detokenizer dot                                                                |
 | Row text           | Rows show the part name                                                                               |
-| Click              | Smashable rows open the inspector                                                                     |
 
 ### 6.3 Mini-graph
 
-The mini-graph zooms the selected layer or Final RMSNorm + LM head. Colors follow the state table.
+The mini-graph zooms the selected stack row. Colors follow the state table.
+
+#### Tokenizer selected
+
+```text
+|
+o [* Tokenizer *]
+|
+```
+
+#### Token embedding selected
+
+```text
+|
+o [* Token embedding *]
+|
+```
 
 #### Layer selected
 
@@ -328,18 +341,18 @@ o    Softmax
 |
 ```
 
-| Mini-graph rule              | Detail                                                                                                                  |
-| :--------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
-| Layer zoom                   | Residual, RMSNorm, Attention, `+`, then the same for MLP                                                                |
-| Final RMSNorm + LM head zoom | Final RMSNorm, LM head, Softmax. Same spine, dots, and top and bottom stubs as the layer zoom                           |
-| Spine                        | One vertical spine runs behind each Residual pill from `o` down to `+`. The top `+` joins the bottom `o`                |
-| Stubs                        | A short stub enters the top `o` and exits the bottom `+` on both zooms. Hover keeps those stubs                         |
-| Wires                        | Horizontal wires meet the vertical wire at the corner. Wires that meet `o` or `+` stop at the circle edge               |
-| Circles                      | `o` and `+` sit above the wires                                                                                         |
-| Clickable                    | Smashable parts: `[ Residual ]`, `[ RMSNorm ]`, `[ Attention ]`, `[ MLP ]`, `[ Final RMSNorm ]`, `[ LM head ]`          |
-| Read-only                    | Softmax, `+`                                                                                                            |
-| Auto-select                  | A layer click selects Attention. A Final RMSNorm + LM head click selects LM head. Random smash selects the smashed part |
-| Part pick                    | Mini-graph clicks pick the inspector part                                                                               |
+| Mini-graph rule              | Detail                                                                                                                                       |
+| :--------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------- |
+| Single-part zoom             | Tokenizer and Token embedding show one pill on the same spine, dots, and top and bottom stubs                                                |
+| Layer zoom                   | Residual, RMSNorm, Attention, `+`, then the same for MLP                                                                                     |
+| Final RMSNorm + LM head zoom | Final RMSNorm, LM head, Softmax. Same spine, dots, and top and bottom stubs as the layer zoom                                                |
+| Spine                        | One vertical spine runs behind each Residual pill from `o` down to `+`. The top `+` joins the bottom `o`                                     |
+| Stubs                        | A short stub enters the top `o` and exits the bottom `+` on every zoom. Hover keeps those stubs                                              |
+| Wires                        | Horizontal wires meet the vertical wire at the corner. Wires that meet `o` or `+` stop at the circle edge                                    |
+| Circles                      | `o` and `+` sit above the wires                                                                                                              |
+| Clickable                    | Every pill (`[ Label ]`) picks the inspector part                                                                                            |
+| Read-only                    | Plain labels and `+`                                                                                                                         |
+| Auto-select                  | Single-part zooms select their pill. Layer selects Attention. Final RMSNorm + LM head selects LM head. Random smash selects the smashed part |
 
 ### 6.4 Hover and select
 
@@ -354,8 +367,11 @@ A tooltip names an effect the label leaves out. It sits on the label. Placement 
 
 | Part                       | Tip                                                                                   | Placement           |
 | :------------------------- | :------------------------------------------------------------------------------------ | :------------------ |
-| Read-only LLM stack nodes  | What that node does, such as `Split text into tokens`                                 | right               |
+| Read-only LLM stack nodes  | What that node does, such as `Pick one token from the scores`                         | right               |
 | Read-only mini-graph nodes | What that node does, such as `Turn scores into next-token chances`                    | right               |
+| Split to characters        | `Encode each prompt character as its own token`                                       | right, on the label |
+| Reverse tokens             | `Reverse the prompt token order`                                                      | right, on the label |
+| Embedding scale            | `Multiply the token vectors`                                                          | right, on the label |
 | Attention scale, MLP scale | `Multiply the attention write` or `Multiply the MLP write`                            | right, on the label |
 | Ban switches               | Friendly hide text first, then the rule in parentheses when that adds precision       | right, on the label |
 | Ban words                  | `Hide any token containing a listed word (substring match: 'red' also hides 'tired')` | right, on the label |
@@ -374,32 +390,36 @@ The header row is the stack target, then Quick actions beside it. If the header 
 
 Under that, desktop splits into two columns. Left: mini-graph, then shape. Right: Advanced, beside the mini-graph. If the inspector itself is narrower than 480px, or the page is phone width, mini-graph stacks above Advanced.
 
-| Part          | Does                                                                                                                               |
-| :------------ | :--------------------------------------------------------------------------------------------------------------------------------- |
-| Target name   | Left of the header row. `Layer N` or `Final RMSNorm + LM head`, matching the stack row. 12px to 16px before the first Quick action |
-| Quick actions | One-click smashes for the current target. Sit beside the target name. Outline buttons                                              |
-| Mini-graph    | Picks the part                                                                                                                     |
-| Advanced      | Expert controls for the selected part                                                                                              |
-| Shape         | Small input and output line for the selected smashable part                                                                        |
+| Part          | Does                                                                                                |
+| :------------ | :-------------------------------------------------------------------------------------------------- |
+| Target name   | Left of the header row, matching the selected stack row. 12px to 16px before the first Quick action |
+| Quick actions | One-click smashes for the current target. Sit beside the target name. Outline buttons               |
+| Mini-graph    | Picks the part                                                                                      |
+| Advanced      | Expert controls for the selected part                                                               |
+| Shape         | Small input and output line for the selected smashable part                                         |
 
 ### 7.2 Quick actions
 
 Quick actions stay the same for every part of a target.
 
-| Selection     | Quick actions                            | Advanced            |
-| :------------ | :--------------------------------------- | :------------------ |
-| Layer part    | `Bypass layer`, `Reset layer`            | That part           |
-| Residual      | `Bypass layer`, `Reset layer`            | `Cut residual`      |
-| Final RMSNorm | `Ban EOS`, `Pick 2nd best`, `Reset head` | `Bypass RMSNorm`    |
-| LM head       | `Ban EOS`, `Pick 2nd best`, `Reset head` | Ban group, Nth best |
+| Selection       | Quick actions                            | Advanced                            |
+| :-------------- | :--------------------------------------- | :---------------------------------- |
+| Tokenizer       | `Reset tokenizer`                        | Split to characters, Reverse tokens |
+| Token embedding | `Reset embedding`                        | Embedding scale                     |
+| Layer part      | `Bypass layer`, `Reset layer`            | That part                           |
+| Residual        | `Bypass layer`, `Reset layer`            | `Cut residual`                      |
+| Final RMSNorm   | `Ban EOS`, `Pick 2nd best`, `Reset head` | `Bypass RMSNorm`                    |
+| LM head         | `Ban EOS`, `Pick 2nd best`, `Reset head` | Ban group, Nth best                 |
 
-| Button          | Does                                                                                                                                  |
-| :-------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
-| `Bypass layer`  | Sets Attention scale and MLP scale to `0`, and restores both residuals. Disabled if both scales are `0` and both residuals are intact |
-| `Ban EOS`       | Turns Ban EOS on and selects LM head. Disabled if already on                                                                          |
-| `Pick 2nd best` | Sets Nth best to `2` and selects LM head. Disabled if already `2`                                                                     |
-| `Reset layer`   | Restores that layer. Disabled if already healthy                                                                                      |
-| `Reset head`    | Restores Final RMSNorm + LM head. Disabled if already healthy                                                                         |
+| Button            | Does                                                                                                                                  |
+| :---------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
+| `Reset tokenizer` | Restores Tokenizer. Disabled if already healthy                                                                                       |
+| `Reset embedding` | Restores Token embedding. Disabled if already healthy                                                                                 |
+| `Bypass layer`    | Sets Attention scale and MLP scale to `0`, and restores both residuals. Disabled if both scales are `0` and both residuals are intact |
+| `Ban EOS`         | Turns Ban EOS on and selects LM head. Disabled if already on                                                                          |
+| `Pick 2nd best`   | Sets Nth best to `2` and selects LM head. Disabled if already `2`                                                                     |
+| `Reset layer`     | Restores that layer. Disabled if already healthy                                                                                      |
+| `Reset head`      | Restores Final RMSNorm + LM head. Disabled if already healthy                                                                         |
 
 A Quick action stays enabled while it would still change smash state. Quick actions disable while a run is active.
 
@@ -412,6 +432,7 @@ A Quick action stays enabled while it would still change smash state. Quick acti
 | Groups        | 12px gap                                                                                                              |
 | Scale         | Label on top. Next row is the number, `Cut (0)`, `Invert (-1)`, and `Reset`. Reset shows when value is other than `1` |
 | Bypass / Cut  | Heading, then the switch. RMSNorm uses `Bypass RMSNorm`. Residual uses `Cut residual`                                 |
+| Tokenizer     | Two switches. Split to characters, then Reverse tokens                                                                |
 | Ban           | Two columns while the labels fit, then one column. The switch keeps its size                                          |
 | Defaults      | Toggles start Off. Blank or invalid scale or Nth best uses the healthy value                                          |
 
@@ -419,11 +440,27 @@ A Quick action stays enabled while it would still change smash state. Quick acti
 
 Inspector edits change smash state. They run on the next **Smash**. Smash controls lock while a run is active.
 
-A scale or residual change updates Bypass layer, Reset layer, pill color, and Clear all. An Nth best change updates Pick 2nd best, Reset head, pill color, and Clear all.
+Any edit updates its Quick actions, pill color, and Clear all.
 
 ### 7.5 Shape
 
 Shape always shows input and output.
+
+Tokenizer:
+
+```text
+Input: prompt text
+Output: 54 tokens
+```
+
+Token embedding:
+
+```text
+Input: 54 tokens
+Output: 54 tokens × 2048
+```
+
+Layer parts and Final RMSNorm:
 
 ```text
 Input: 54 tokens × 2048
@@ -437,7 +474,7 @@ Input: 54 tokens × 2048
 Output: 54 tokens × 128256 vocab scores
 ```
 
-`tokens` is the current token count. Width and vocab come from the selected model.
+`tokens` is the current token count after Tokenizer smash. Width and vocab come from the selected model.
 
 ## 8. Smash actions
 
@@ -450,21 +487,42 @@ y = wire_mlp(h)  + mlp_scale  * MLP(norm_mlp(h))
 
 Smash toggles start Off. On means the smash is active.
 
-### 8.1 Attention
+### 8.1 Tokenizer
+
+Tokenizer smash changes the user prompt tokens. Chat template tokens stay in place. Healthy encode wraps the prompt, then tokenizes the full chat string. Split to characters and Reverse tokens encode the prompt span on its own, then splice those ids into the chat template ids.
+
+If both switches are On, split to characters first, then reverse.
+
+| Control             | Healthy | Effect                                                   |
+| :------------------ | :------ | :------------------------------------------------------- |
+| Split to characters | Off     | Encode each prompt character through the model tokenizer |
+| Reverse tokens      | Off     | Reverse the prompt token ids                             |
+
+Split to characters uses the model vocab ids, not character codes. Each character is encoded with no special tokens. A character that needs more than one vocab id keeps those ids in order.
+
+### 8.2 Token embedding
+
+| Mini-graph part | Parameters | Healthy | Formula           | Effect                 |
+| :-------------- | :--------- | :------ | :---------------- | :--------------------- |
+| Token embedding | `scale`    | `1`     | `scale * vectors` | `0` cuts. `-1` inverts |
+
+The scale multiplies every token vector, including later generated tokens.
+
+### 8.3 Attention
 
 | Mini-graph part | Parameters | Healthy | Formula                 | Effect                    |
 | :-------------- | :--------- | :------ | :---------------------- | :------------------------ |
 | Attention       | `scale`    | `1`     | `scale * out`           | `0` cuts. `-1` inverts    |
 | RMSNorm         | Bypass     | Off     | bypass ? x : RMSNorm(x) | On bypasses normalization |
 
-### 8.2 MLP
+### 8.4 MLP
 
 | Mini-graph part | Parameters | Healthy | Formula                 | Effect                    |
 | :-------------- | :--------- | :------ | :---------------------- | :------------------------ |
 | MLP             | `scale`    | `1`     | `scale * out`           | `0` cuts. `-1` inverts    |
 | RMSNorm         | Bypass     | Off     | bypass ? x : RMSNorm(x) | On bypasses normalization |
 
-### 8.3 Residual
+### 8.5 Residual
 
 Residual smash is Cut residual on `wire_attn` or `wire_mlp`. One action per residual.
 
@@ -472,7 +530,7 @@ Residual smash is Cut residual on `wire_attn` or `wire_mlp`. One action per resi
 | :----------- | :------ | :------ | :----------------------------- |
 | Cut residual | Off     | `0`     | Only the block output survives |
 
-### 8.4 Final RMSNorm + LM head
+### 8.6 Final RMSNorm + LM head
 
 LM head Advanced uses two groups, **Ban** and **Nth best**.
 

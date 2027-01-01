@@ -1,4 +1,4 @@
-const CACHE_NAME = "transformer-smasher-models";
+const CACHE_NAME = "transformer-smasher-models-v2";
 const MODEL_FILES = ["model.onnx", "model.onnx.data"] as const;
 
 export type ModelBytes = {

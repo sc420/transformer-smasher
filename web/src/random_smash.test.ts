@@ -16,17 +16,20 @@ describe("applyRandomSmash", () => {
     expect(next.selection).toEqual({ kind: "head", part: "lm_head" });
 
     next = applyRandomSmash(next.smash, 3);
-    expect(next.smash.attnScale[15]).toBe(0);
-    expect(next.smash.mlpScale[15]).toBe(0);
-    expect(next.selection).toEqual({ kind: "layer", layer: 15, part: "attn" });
+    expect(next.smash.reverseTokens).toBe(true);
+    expect(next.smash.bans.digits).toBe(false);
+    expect(next.selection).toEqual({ kind: "tokenizer" });
 
     next = applyRandomSmash(next.smash, 4);
-    expect(next.smash.attnScale[8]).toBe(0);
-    expect(next.selection).toEqual({ kind: "layer", layer: 8, part: "attn" });
+    expect(next.smash.attnScale[11]).toBe(-1);
+    expect(next.smash.mlpScale[11]).toBe(1);
+    expect(next.smash.reverseTokens).toBe(false);
+    expect(next.selection).toEqual({ kind: "layer", layer: 11, part: "attn" });
 
     next = applyRandomSmash(next.smash, 5);
     expect(next.smash.attnScale[0]).toBe(0);
     expect(next.smash.mlpScale[0]).toBe(0);
+    expect(next.smash.attnScale[11]).toBe(1);
     expect(next.selection).toEqual({ kind: "layer", layer: 0, part: "attn" });
     expect(isHealthy(next.smash)).toBe(false);
     expect(smashCount(next.smash)).toBe(2);
@@ -35,8 +38,8 @@ describe("applyRandomSmash", () => {
   it("picks one random smash from the smashable parts", () => {
     const next = applyRandomSmash(healthySmash(4), 6, () => 0);
 
-    expect(next.smash.attnSkip[0]).toBe(true);
-    expect(next.selection).toEqual({ kind: "layer", layer: 0, part: "attn_norm" });
+    expect(next.smash.splitChars).toBe(true);
+    expect(next.selection).toEqual({ kind: "tokenizer" });
     expect(smashCount(next.smash)).toBe(1);
   });
 

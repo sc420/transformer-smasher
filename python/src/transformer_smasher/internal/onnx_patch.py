@@ -14,8 +14,13 @@ PACKED_SMASH_INPUTS: Final[tuple[str, ...]] = (
     "wire_attn_disconnect",
     "wire_mlp_disconnect",
 )
+EMBED_SCALE_INPUT: Final[str] = "embed_scale"
 FINAL_NORM_INPUT: Final[str] = "final_norm"
-SMASH_INPUTS: Final[tuple[str, ...]] = (*PACKED_SMASH_INPUTS, FINAL_NORM_INPUT)
+SMASH_INPUTS: Final[tuple[str, ...]] = (
+    EMBED_SCALE_INPUT,
+    *PACKED_SMASH_INPUTS,
+    FINAL_NORM_INPUT,
+)
 
 _SKIP_OP: Final[str] = "SkipSimplifiedLayerNormalization"
 _NORM_OP: Final[str] = "SimplifiedLayerNormalization"
@@ -24,17 +29,19 @@ _Block = Literal["attn", "mlp"]
 
 
 def insert_smash_feeds(*, src: Path, dst: Path) -> Path:
-    """Add the seven smash graph inputs and wire them through every layer.
+    """Add the smash graph inputs and wire them through embedding and every layer.
 
     Healthy feeds leave the exported math unchanged. Layer i reads packed
     index i. Skip-input matching uses the producer of o_proj or down_proj,
-    not a fixed SkipLayerNorm slot.
+    not a fixed SkipLayerNorm slot. Embedding scale multiplies the lookup
+    that feeds layer 0.
     """
     model = onnx.load(str(src), load_external_data=False)
     num_layers = _num_layers(model)
     dtype = _smash_dtype(model)
     _reject_existing_smash_inputs(model)
     _add_smash_inputs(model, num_layers=num_layers, dtype=dtype)
+    _insert_embed_scale(model)
 
     nodes = list(model.graph.node)
     by_name = {node.name: node for node in nodes}
@@ -112,11 +119,54 @@ def _reject_existing_smash_inputs(model: onnx.ModelProto) -> None:
 
 
 def _add_smash_inputs(model: onnx.ModelProto, *, num_layers: int, dtype: int) -> None:
+    model.graph.input.append(
+        helper.make_tensor_value_info(EMBED_SCALE_INPUT, dtype, [])
+    )
     for name in PACKED_SMASH_INPUTS:
         model.graph.input.append(
             helper.make_tensor_value_info(name, dtype, [num_layers])
         )
-    model.graph.input.append(helper.make_tensor_value_info(FINAL_NORM_INPUT, dtype, []))
+    model.graph.input.append(
+        helper.make_tensor_value_info(FINAL_NORM_INPUT, dtype, [])
+    )
+
+
+def _insert_embed_scale(model: onnx.ModelProto) -> None:
+    nodes = list(model.graph.node)
+    by_name = {node.name: node for node in nodes}
+    producers = _producers(nodes)
+    norm = _require_node(by_name, "/model/layers.0/input_layernorm/LayerNorm")
+    if not norm.input or not norm.input[0]:
+        raise RuntimeError(f"{norm.name} is missing residual or output.")
+    embed_out = str(norm.input[0])
+    producer = producers.get(embed_out)
+    if producer is None:
+        raise RuntimeError(f"Missing embedding producer of {embed_out}.")
+
+    scaled = "/model/embed_tokens/embed_scale/output_0"
+    scale_node = helper.make_node(
+        "Mul",
+        inputs=[embed_out, EMBED_SCALE_INPUT],
+        outputs=[scaled],
+        name="/model/embed_tokens/embed_scale",
+    )
+    inserted: list[NodeProto] = []
+    placed = False
+    for node in nodes:
+        inserted.append(node)
+        if node.name == producer.name:
+            inserted.append(scale_node)
+            placed = True
+    if not placed:
+        raise RuntimeError(f"Missing embedding producer node {producer.name}.")
+    for node in inserted:
+        if node.name == scale_node.name:
+            continue
+        for index, name in enumerate(node.input):
+            if name == embed_out:
+                node.input[index] = scaled
+    del model.graph.node[:]
+    model.graph.node.extend(inserted)
 
 
 def _producers(nodes: list[NodeProto]) -> dict[str, NodeProto]:

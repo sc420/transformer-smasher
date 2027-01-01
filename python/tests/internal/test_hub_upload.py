@@ -117,7 +117,7 @@ def test_stage_hub_folder_missing_research_license_raises(tmp_path: Path) -> Non
 def test_model_card_keeps_onnx_data_name() -> None:
     card = model_card(LLAMA_1B)
     assert "model.onnx.data" in card
-    assert "packed smash inputs" in card
+    assert "smash inputs" in card
     assert "Built with Llama." in card
     assert "meta-llama/Llama-3.2-1B-Instruct" in card
 

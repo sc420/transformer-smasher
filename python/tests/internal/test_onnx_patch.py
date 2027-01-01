@@ -9,6 +9,7 @@ import pytest
 from onnx import TensorProto, helper
 
 from transformer_smasher.internal.onnx_patch import (
+    EMBED_SCALE_INPUT,
     FINAL_NORM_INPUT,
     PACKED_SMASH_INPUTS,
     SMASH_INPUTS,
@@ -52,12 +53,24 @@ def _fused_graph(
     residual = "residual"
     nodes: list[onnx.NodeProto] = [
         helper.make_node(
+            "Gather",
+            ["embed.weight", "input_ids"],
+            [residual],
+            name="/model/embed_tokens/Gather",
+        ),
+        helper.make_node(
+            "Identity",
+            [residual],
+            ["embed_copy"],
+            name="/model/embed_copy",
+        ),
+        helper.make_node(
             "SimplifiedLayerNormalization",
             [residual, "norm0.weight"],
             ["/model/layers.0/input_layernorm/output_0"],
             name="/model/layers.0/input_layernorm/LayerNorm",
             domain="com.microsoft",
-        )
+        ),
     ]
     nodes.append(
         helper.make_node(
@@ -159,7 +172,8 @@ def _fused_graph(
             )
 
     inputs = [
-        helper.make_tensor_value_info(residual, dtype, [1]),
+        helper.make_tensor_value_info("input_ids", TensorProto.INT64, [1]),
+        helper.make_tensor_value_info("embed.weight", dtype, [1]),
         helper.make_tensor_value_info("norm0.weight", dtype, [1]),
     ]
     for layer in range(layers):
@@ -176,7 +190,10 @@ def _fused_graph(
         nodes,
         "fused",
         inputs,
-        [helper.make_tensor_value_info("logits", dtype, [1])],
+        [
+            helper.make_tensor_value_info("logits", dtype, [1]),
+            helper.make_tensor_value_info("embed_copy", dtype, [1]),
+        ],
     )
     onnx.save(
         helper.make_model(
@@ -209,7 +226,12 @@ def test_insert_smash_feeds_float_graph_adds_packed_inputs(tmp_path: Path) -> No
     insert_smash_feeds(src=src, dst=dst)
 
     model = onnx.load(dst)
+    smash_names = [item.name for item in model.graph.input if item.name in SMASH_INPUTS]
+    assert smash_names == list(SMASH_INPUTS)
     inputs = {item.name: item for item in model.graph.input}
+    assert EMBED_SCALE_INPUT in inputs
+    assert inputs[EMBED_SCALE_INPUT].type.tensor_type.elem_type == TensorProto.FLOAT
+    assert list(inputs[EMBED_SCALE_INPUT].type.tensor_type.shape.dim) == []
     for name in PACKED_SMASH_INPUTS:
         assert name in inputs
         assert inputs[name].type.tensor_type.elem_type == TensorProto.FLOAT
@@ -219,6 +241,25 @@ def test_insert_smash_feeds_float_graph_adds_packed_inputs(tmp_path: Path) -> No
     assert FINAL_NORM_INPUT in inputs
     assert inputs[FINAL_NORM_INPUT].type.tensor_type.elem_type == TensorProto.FLOAT
     assert list(inputs[FINAL_NORM_INPUT].type.tensor_type.shape.dim) == []
+
+
+def test_insert_smash_feeds_embed_scale_rewires_lookup_consumers(
+    tmp_path: Path,
+) -> None:
+    src = tmp_path / "model.onnx"
+    dst = tmp_path / "patched.onnx"
+    _fused_graph(src)
+
+    insert_smash_feeds(src=src, dst=dst)
+
+    model = onnx.load(dst)
+    scaled = "/model/embed_tokens/embed_scale/output_0"
+    scale = _node(model, "/model/embed_tokens/embed_scale")
+    assert list(scale.input) == ["residual", EMBED_SCALE_INPUT]
+    assert _node(model, "/model/embed_copy").input[0] == scaled
+    assert _node(model, "/model/layers.0/input_layernorm/LayerNorm").input[0] == scaled
+    assert _node(model, "/model/layers.0/wire_attn").input[0] == scaled
+    assert _node(model, "/model/layers.0/attn_norm/raw").input[0] == scaled
 
 
 def test_insert_smash_feeds_default_skip_slots_rewire_by_producer(
@@ -283,6 +324,28 @@ def test_insert_smash_feeds_missing_cache_raises(tmp_path: Path) -> None:
     onnx.save(helper.make_model(helper.make_graph([], "empty", [], [])), src)
 
     with pytest.raises(RuntimeError, match="past_key_values"):
+        insert_smash_feeds(src=src, dst=tmp_path / "out.onnx")
+
+
+def test_insert_smash_feeds_missing_embedding_producer_raises(tmp_path: Path) -> None:
+    src = tmp_path / "model.onnx"
+    _fused_graph(src)
+
+    def drop_embed(model: onnx.ModelProto) -> None:
+        kept = [
+            node
+            for node in model.graph.node
+            if node.name != "/model/embed_tokens/Gather"
+        ]
+        del model.graph.node[:]
+        model.graph.node.extend(kept)
+        model.graph.input.append(
+            helper.make_tensor_value_info("residual", TensorProto.FLOAT, [1])
+        )
+
+    _rewrite(src, drop_embed)
+
+    with pytest.raises(RuntimeError, match="Missing embedding producer"):
         insert_smash_feeds(src=src, dst=tmp_path / "out.onnx")
 
 
@@ -465,6 +528,7 @@ def test_apply_rewires_missing_target_raises() -> None:
 
 def test_smash_inputs_contract_names_are_stable() -> None:
     assert SMASH_INPUTS == (
+        "embed_scale",
         "attn_scale",
         "attn_norm",
         "mlp_scale",

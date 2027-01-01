@@ -4,6 +4,7 @@ import { packSmashFeeds } from "./feeds";
 describe("packSmashFeeds", () => {
   it("packs inspector values into the graph inputs", () => {
     const feeds = packSmashFeeds({
+      embedScale: -1,
       attnScale: [0, 1],
       attnNorm: [0, 1],
       mlpScale: [1, -1],
@@ -13,6 +14,7 @@ describe("packSmashFeeds", () => {
       finalNorm: 0,
     });
 
+    expect([...feeds.embed_scale]).toEqual([-1]);
     expect([...feeds.attn_scale]).toEqual([0, 1]);
     expect([...feeds.attn_norm]).toEqual([0, 1]);
     expect([...feeds.mlp_scale]).toEqual([1, -1]);

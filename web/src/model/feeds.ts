@@ -1,3 +1,5 @@
+export const EMBED_SCALE_INPUT = "embed_scale";
+
 export const PACKED_SMASH_INPUTS = [
   "attn_scale",
   "attn_norm",
@@ -10,6 +12,7 @@ export const PACKED_SMASH_INPUTS = [
 export const FINAL_NORM_INPUT = "final_norm";
 
 export type SmashFeeds = {
+  embed_scale: Float32Array;
   attn_scale: Float32Array;
   attn_norm: Float32Array;
   mlp_scale: Float32Array;
@@ -20,6 +23,7 @@ export type SmashFeeds = {
 };
 
 export type SmashValues = {
+  embedScale: number;
   attnScale: readonly number[];
   attnNorm: readonly number[];
   mlpScale: readonly number[];
@@ -31,6 +35,7 @@ export type SmashValues = {
 
 export function packSmashFeeds(values: SmashValues): SmashFeeds {
   return {
+    embed_scale: Float32Array.from([values.embedScale]),
     attn_scale: Float32Array.from(values.attnScale),
     attn_norm: Float32Array.from(values.attnNorm),
     mlp_scale: Float32Array.from(values.mlpScale),

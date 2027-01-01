@@ -123,6 +123,7 @@ describe("packFeeds", () => {
 
     const feeds = packFeeds(smash);
 
+    expect([...feeds.embed_scale]).toEqual([1]);
     expect([...feeds.attn_scale]).toEqual([0, 1]);
     expect([...feeds.attn_norm]).toEqual([0, 1]);
     expect([...feeds.mlp_scale]).toEqual([0, 1]);
@@ -137,6 +138,14 @@ describe("smashCount", () => {
     smash = pickSecondBest(smash);
 
     expect(smashCount(smash)).toBe(3);
+  });
+
+  it("counts tokenizer toggles and embedding scale", () => {
+    let smash = healthySmash(1);
+    smash = { ...smash, splitChars: true, reverseTokens: true, embedScale: 0 };
+
+    expect(smashCount(smash)).toBe(3);
+    expect(isHealthy(smash)).toBe(false);
   });
 });
 
