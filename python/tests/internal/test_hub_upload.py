@@ -21,7 +21,7 @@ from transformer_smasher.internal.models import (
     QWEN_3B,
     SMOLLM2_360M,
 )
-from transformer_smasher.upload_hf import main, parse_args
+from transformer_smasher.upload_to_hf import main, parse_args
 
 
 def _write_sources(root: Path) -> tuple[Path, Path, Path]:
@@ -61,7 +61,7 @@ def test_require_repo_id_extra_slash_raises() -> None:
 def test_require_patched_files_missing_onnx_raises(tmp_path: Path) -> None:
     onnx_dir, tokenizer_dir, _weights_dir = _write_sources(tmp_path)
     (onnx_dir / "model.onnx.data").unlink()
-    with pytest.raises(FileNotFoundError, match="export-onnx"):
+    with pytest.raises(FileNotFoundError, match="patch"):
         require_patched_files(onnx_dir, tokenizer_dir)
 
 
@@ -182,14 +182,15 @@ def test_main_stages_then_uploads(tmp_path: Path) -> None:
     staged = tmp_path / "hub"
     with (
         patch(
-            "transformer_smasher.upload_hf.require_repo_id", return_value="sc420/repo"
+            "transformer_smasher.upload_to_hf.require_repo_id",
+            return_value="sc420/repo",
         ),
-        patch("transformer_smasher.upload_hf.require_hub_login"),
+        patch("transformer_smasher.upload_to_hf.require_hub_login"),
         patch(
-            "transformer_smasher.upload_hf.stage_hub_folder", return_value=staged
+            "transformer_smasher.upload_to_hf.stage_hub_folder", return_value=staged
         ) as stage,
         patch(
-            "transformer_smasher.upload_hf.upload_hub_folder",
+            "transformer_smasher.upload_to_hf.upload_hub_folder",
             return_value="https://huggingface.co/sc420/repo",
         ) as upload,
         patch("sys.argv", ["upload-to-hf", "llama-1b", "sc420/repo"]),
@@ -203,7 +204,7 @@ def test_main_missing_login_exits() -> None:
     with (
         patch("sys.argv", ["upload-to-hf", "llama-1b", "sc420/repo"]),
         patch(
-            "transformer_smasher.upload_hf.require_hub_login",
+            "transformer_smasher.upload_to_hf.require_hub_login",
             side_effect=RuntimeError("No Hugging Face token found."),
         ),
         pytest.raises(SystemExit, match="No Hugging Face token found."),

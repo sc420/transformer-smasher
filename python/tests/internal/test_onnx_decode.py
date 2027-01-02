@@ -87,7 +87,7 @@ class _Session:
 
 
 def test_load_patched_session_missing_files_raises(tmp_path: Path) -> None:
-    with pytest.raises(FileNotFoundError, match="export-onnx"):
+    with pytest.raises(FileNotFoundError, match="patch"):
         load_patched_session(tmp_path)
 
 

@@ -34,12 +34,12 @@ class OnnxSession(Protocol):
 
 
 def load_patched_session(model_dir: Path) -> ort.InferenceSession:
-    """Load the patched WebGPU ONNX that export-onnx writes."""
+    """Load the patched WebGPU ONNX that patch writes."""
     model_path = model_dir / "model.onnx"
     data_path = model_dir / "model.onnx.data"
     if not model_path.exists() or not data_path.exists():
         raise FileNotFoundError(
-            f"Patched ONNX is missing in {model_dir}. Run uv run export-onnx first."
+            f"Patched ONNX is missing in {model_dir}. Run uv run patch first."
         )
     return ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
 

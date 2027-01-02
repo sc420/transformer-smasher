@@ -126,9 +126,7 @@ def _add_smash_inputs(model: onnx.ModelProto, *, num_layers: int, dtype: int) ->
         model.graph.input.append(
             helper.make_tensor_value_info(name, dtype, [num_layers])
         )
-    model.graph.input.append(
-        helper.make_tensor_value_info(FINAL_NORM_INPUT, dtype, [])
-    )
+    model.graph.input.append(helper.make_tensor_value_info(FINAL_NORM_INPUT, dtype, []))
 
 
 def _insert_embed_scale(model: onnx.ModelProto) -> None:

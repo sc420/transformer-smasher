@@ -94,7 +94,7 @@ def require_patched_files(
     onnx_dir: Path,
     tokenizer_dir: Path,
 ) -> None:
-    """Raise if export-onnx has not written the files the Hub upload needs."""
+    """Raise if patch has not written the files the Hub upload needs."""
     missing: list[str] = []
     checks = (
         (onnx_dir, "model.onnx"),
@@ -108,7 +108,7 @@ def require_patched_files(
     if missing:
         joined = "\n".join(missing)
         raise FileNotFoundError(
-            "Patched model files are missing. Run uv run export-onnx first.\n" + joined
+            "Patched model files are missing. Run uv run patch first.\n" + joined
         )
 
 

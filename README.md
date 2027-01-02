@@ -19,10 +19,10 @@ Built with Llama.
 | :-------- | :------------------------------------------------------------- |
 | `docs/`   | Hold design docs                                               |
 | `models/` | Hold local models                                              |
-| `python/` | Python demo and exporting patched ONNX files for web           |
+| `python/` | Patch ONNX, check smash, copy for local web, and upload to Hub |
 | `web/`    | Interactive web that reads patched ONNX files for seeing smash |
 
 ## Flow
 
-1. `python/` exports patched ONNX and uploads to Hub. Commands are in [python/README.md](python/README.md).
+1. `python/` patches ONNX, checks smash, copies for local web, and uploads to Hub. Commands are in [python/README.md](python/README.md).
 2. `web/` runs the page. Commands are in [web/README.md](web/README.md).

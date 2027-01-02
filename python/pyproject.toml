@@ -13,9 +13,10 @@ dependencies = [
 ]
 
 [project.scripts]
-smash = "transformer_smasher.smash:main"
-export-onnx = "transformer_smasher.export_onnx:main"
-upload-to-hf = "transformer_smasher.upload_hf:main"
+patch = "transformer_smasher.patch:main"
+print-smash = "transformer_smasher.print_smash:main"
+copy-to-web = "transformer_smasher.copy_to_web:main"
+upload-to-hf = "transformer_smasher.upload_to_hf:main"
 
 [dependency-groups]
 dev = [

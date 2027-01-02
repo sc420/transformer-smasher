@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - Desktop Chrome or Edge with WebGPU
-- Local override needs `web/public/models/` from `uv run export-onnx`
+- Local override needs `web/public/models/` from `uv run patch` then `uv run copy-to-web`
 
 ## Model source
 

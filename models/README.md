@@ -8,8 +8,8 @@ models/
     huggingface/                         tokenizer and model files for the browser
 ```
 
-| Folder                                | Who writes it     | Who reads it           |
-| :------------------------------------ | :---------------- | :--------------------- |
-| `base/<folder>/`                      | `huggingface_hub` | `python/`              |
-| `patched/<folder>/onnxruntime-genai/` | `export-onnx`     | `smash`, `copy_to_web` |
-| `patched/<folder>/huggingface/`       | `export-onnx`     | `copy_to_web`          |
+| Folder                                | Who writes it     | Who reads it                                 |
+| :------------------------------------ | :---------------- | :------------------------------------------- |
+| `base/<folder>/`                      | `huggingface_hub` | `python/`                                    |
+| `patched/<folder>/onnxruntime-genai/` | `patch`           | `print-smash`, `copy-to-web`, `upload-to-hf` |
+| `patched/<folder>/huggingface/`       | `patch`           | `copy-to-web`, `upload-to-hf`                |

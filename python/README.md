@@ -16,16 +16,16 @@
 
 ## Run
 
-| Command                                   | Does                                                      | Writes                                     |
-| :---------------------------------------- | :-------------------------------------------------------- | :----------------------------------------- |
-| `uv run export-onnx`                      | Build 4-bit WebGPU ONNX and add packed smash feeds        | `models/patched/` and `web/public/models/` |
-| `uv run export-onnx llama-1b`             | Export one model. Ids are in Models                       | that model folder                          |
-| `uv run smash`                            | Print healthy ONNX answers, then mute layer 0 and reprint | reads `models/patched/`                    |
-| `uv run upload-to-hf llama-1b owner/repo` | Upload one patched model to a Hub repo                    | that Hugging Face model repo               |
+| Step | Command                                   | Does                                                      | Reads / writes                                               |
+| :--- | :---------------------------------------- | :-------------------------------------------------------- | :----------------------------------------------------------- |
+| 1    | `uv run patch`                            | Build 4-bit WebGPU ONNX and add packed smash feeds        | writes `models/`                                             |
+| 2    | `uv run print-smash`                      | Print healthy ONNX answers, then mute layer 0 and reprint | reads `models/`                                              |
+| 3    | `uv run copy-to-web`                      | Copy patched models for local web                         | reads `models/patched/`, writes `web/public/models/`         |
+| 4    | `uv run upload-to-hf llama-1b owner/repo` | Upload one patched model to a Hub repo                    | reads `models/patched/`, writes that Hugging Face model repo |
 
 ## Hub upload
 
-Export first, then upload.
+Patch first, then upload.
 
 ```text
 uv run hf auth login
