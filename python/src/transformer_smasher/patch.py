@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 from transformer_smasher.internal.browser_files import copy_browser_files
-from transformer_smasher.internal.hf.download import ensure_model
+from transformer_smasher.internal.hf.download import ensure_downloaded_model
 from transformer_smasher.internal.models import MODELS, ModelSpec
 from transformer_smasher.internal.onnx.patch import insert_smash_feeds
 from transformer_smasher.internal.paths import (
@@ -32,7 +32,7 @@ def patch_model(model: ModelSpec) -> None:
     weights = base_dir(model)
     onnx_dir = patched_onnx_dir(model)
     tokenizer_dir = patched_tokenizer_dir(model)
-    ensure_model(model.weights, weights)
+    ensure_downloaded_model(model.weights, weights)
 
     with tempfile.TemporaryDirectory() as tmp:
         work_dir = Path(tmp)

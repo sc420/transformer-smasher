@@ -16,7 +16,6 @@ class ModelSpec:
     weights: str
     base_model: str
     license: LicenseKind
-    hub_repo: str
     tags: tuple[str, ...]
 
 
@@ -27,7 +26,6 @@ SMOLLM2_360M: Final[ModelSpec] = ModelSpec(
     weights="HuggingFaceTB/SmolLM2-360M-Instruct",
     base_model="HuggingFaceTB/SmolLM2-360M-Instruct",
     license="apache-2.0",
-    hub_repo="sc420/SmolLM2-360M-smasher-onnx",
     tags=("onnx", "smollm2", "webgpu"),
 )
 LLAMA_1B: Final[ModelSpec] = ModelSpec(
@@ -37,7 +35,6 @@ LLAMA_1B: Final[ModelSpec] = ModelSpec(
     weights="unsloth/Llama-3.2-1B-Instruct",
     base_model="meta-llama/Llama-3.2-1B-Instruct",
     license="llama3.2",
-    hub_repo="sc420/Llama-3.2-1B-smasher-onnx",
     tags=("onnx", "llama", "llama-3.2", "webgpu"),
 )
 QWEN_15B: Final[ModelSpec] = ModelSpec(
@@ -47,7 +44,6 @@ QWEN_15B: Final[ModelSpec] = ModelSpec(
     weights="Qwen/Qwen2.5-1.5B-Instruct",
     base_model="Qwen/Qwen2.5-1.5B-Instruct",
     license="apache-2.0",
-    hub_repo="sc420/Qwen2.5-1.5B-smasher-onnx",
     tags=("onnx", "qwen2.5", "webgpu"),
 )
 QWEN_3B: Final[ModelSpec] = ModelSpec(
@@ -57,7 +53,6 @@ QWEN_3B: Final[ModelSpec] = ModelSpec(
     weights="Qwen/Qwen2.5-3B-Instruct",
     base_model="Qwen/Qwen2.5-3B-Instruct",
     license="qwen-research",
-    hub_repo="sc420/Qwen2.5-3B-smasher-onnx",
     tags=("onnx", "qwen2.5", "webgpu"),
 )
 MODELS: Final[tuple[ModelSpec, ...]] = (
@@ -68,14 +63,14 @@ MODELS: Final[tuple[ModelSpec, ...]] = (
 )
 
 
-def get_model(name: str) -> ModelSpec:
-    """Return the built-in model for an id or folder name."""
-    cleaned = name.strip()
+def get_model(model_id: str) -> ModelSpec:
+    """Return the built-in model for a model id or folder name."""
+    cleaned = model_id.strip()
     for model in MODELS:
         if cleaned in {model.id, model.folder}:
             return model
     known = ", ".join(model.id for model in MODELS)
-    raise ValueError(f"Unknown model {name!r}. Use one of: {known}.")
+    raise ValueError(f"Unknown model {model_id!r}. Use one of: {known}.")
 
 
 def model_ids() -> str:

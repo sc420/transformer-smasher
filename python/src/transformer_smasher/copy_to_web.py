@@ -23,11 +23,11 @@ def copy_model(model: ModelSpec) -> None:
         raise FileNotFoundError(
             f"Patched model is missing in {src}. Run uv run patch first."
         )
-    copy_to_web(src, web_model_dir(model))
+    replace_dir(src, web_model_dir(model))
     print(f"Copied patched model to {web_model_dir(model)}")
 
 
-def copy_to_web(src: Path, dst: Path) -> Path:
+def replace_dir(src: Path, dst: Path) -> Path:
     """Replace dst with a copy of src so Vite can serve the patched model."""
     if dst.exists():
         shutil.rmtree(dst)

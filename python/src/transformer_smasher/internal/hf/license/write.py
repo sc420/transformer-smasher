@@ -14,18 +14,18 @@ NOTICE_TEXT: Final[str] = (
 )
 
 
-def write_license_files(dest: Path, model: ModelSpec, weights_dir: Path) -> None:
+def write_license_files(dst: Path, model: ModelSpec, weights_dir: Path) -> None:
     """Write LICENSE and NOTICE files into a staged Hub folder."""
     if model.license == "llama3.2":
-        (dest / LICENSE_NAME).write_text(llama32_license_text(), encoding="utf-8")
-        (dest / NOTICE_NAME).write_text(NOTICE_TEXT, encoding="utf-8")
+        (dst / LICENSE_NAME).write_text(llama32_license_text(), encoding="utf-8")
+        (dst / NOTICE_NAME).write_text(NOTICE_TEXT, encoding="utf-8")
         return
     source = _license_source(weights_dir)
     if source is not None:
-        shutil.copy2(source, dest / "LICENSE")
+        shutil.copy2(source, dst / "LICENSE")
         return
     if model.license == "apache-2.0":
-        (dest / "LICENSE").write_text(apache_license_text(), encoding="utf-8")
+        (dst / "LICENSE").write_text(apache_license_text(), encoding="utf-8")
         return
     raise FileNotFoundError(
         f"Base model license is missing in {weights_dir}. "

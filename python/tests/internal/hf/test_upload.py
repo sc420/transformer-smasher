@@ -83,30 +83,30 @@ def test_check_patched_files_missing_onnx_raises(tmp_path: Path) -> None:
 
 def test_stage_hub_folder_writes_runtime_layout(tmp_path: Path) -> None:
     onnx_dir, tokenizer_dir, weights_dir = _write_sources(tmp_path)
-    dest = tmp_path / "hub"
-    dest.mkdir()
-    (dest / "stale.txt").write_text("old", encoding="utf-8")
-    stage_hub_folder(dest, LLAMA_1B, onnx_dir, tokenizer_dir, weights_dir)
-    assert (dest / "onnxruntime-genai" / "model.onnx").read_bytes() == b"onnx"
-    assert (dest / "onnxruntime-genai" / "model.onnx.data").read_bytes() == b"weights"
-    assert (dest / "tokenizer.json").read_text(encoding="utf-8") == "{}"
-    assert (dest / "config.json").read_text(encoding="utf-8") == "{}"
-    assert (dest / "generation_config.json").read_text(encoding="utf-8") == "{}"
-    assert (dest / "chat_template.jinja").read_text(encoding="utf-8") == "template"
-    assert (dest / LICENSE_NAME).read_text(encoding="utf-8") == llama32_license_text()
-    assert (dest / NOTICE_NAME).read_text(encoding="utf-8") == NOTICE_TEXT
-    assert "license: llama3.2" in (dest / "README.md").read_text(encoding="utf-8")
-    assert not (dest / "stale.txt").exists()
-    assert not (dest / "onnxruntime-genai" / "model.onnx_data").exists()
+    dst = tmp_path / "hub"
+    dst.mkdir()
+    (dst / "stale.txt").write_text("old", encoding="utf-8")
+    stage_hub_folder(dst, LLAMA_1B, onnx_dir, tokenizer_dir, weights_dir)
+    assert (dst / "onnxruntime-genai" / "model.onnx").read_bytes() == b"onnx"
+    assert (dst / "onnxruntime-genai" / "model.onnx.data").read_bytes() == b"weights"
+    assert (dst / "tokenizer.json").read_text(encoding="utf-8") == "{}"
+    assert (dst / "config.json").read_text(encoding="utf-8") == "{}"
+    assert (dst / "generation_config.json").read_text(encoding="utf-8") == "{}"
+    assert (dst / "chat_template.jinja").read_text(encoding="utf-8") == "template"
+    assert (dst / LICENSE_NAME).read_text(encoding="utf-8") == llama32_license_text()
+    assert (dst / NOTICE_NAME).read_text(encoding="utf-8") == NOTICE_TEXT
+    assert "license: llama3.2" in (dst / "README.md").read_text(encoding="utf-8")
+    assert not (dst / "stale.txt").exists()
+    assert not (dst / "onnxruntime-genai" / "model.onnx_data").exists()
 
 
 def test_stage_hub_folder_copies_apache_license(tmp_path: Path) -> None:
     onnx_dir, tokenizer_dir, weights_dir = _write_sources(tmp_path)
-    dest = tmp_path / "hub"
-    stage_hub_folder(dest, SMOLLM2_360M, onnx_dir, tokenizer_dir, weights_dir)
-    assert (dest / "LICENSE").read_text(encoding="utf-8") == "Apache License"
-    assert not (dest / NOTICE_NAME).exists()
-    card = (dest / "README.md").read_text(encoding="utf-8")
+    dst = tmp_path / "hub"
+    stage_hub_folder(dst, SMOLLM2_360M, onnx_dir, tokenizer_dir, weights_dir)
+    assert (dst / "LICENSE").read_text(encoding="utf-8") == "Apache License"
+    assert not (dst / NOTICE_NAME).exists()
+    card = (dst / "README.md").read_text(encoding="utf-8")
     assert "license: apache-2.0" in card
     assert "Built with Llama." not in card
 
@@ -116,9 +116,9 @@ def test_stage_hub_folder_missing_apache_license_uses_bundled_text(
 ) -> None:
     onnx_dir, tokenizer_dir, weights_dir = _write_sources(tmp_path)
     (weights_dir / "LICENSE").unlink()
-    dest = tmp_path / "hub"
-    stage_hub_folder(dest, SMOLLM2_360M, onnx_dir, tokenizer_dir, weights_dir)
-    assert (dest / "LICENSE").read_text(encoding="utf-8") == apache_license_text()
+    dst = tmp_path / "hub"
+    stage_hub_folder(dst, SMOLLM2_360M, onnx_dir, tokenizer_dir, weights_dir)
+    assert (dst / "LICENSE").read_text(encoding="utf-8") == apache_license_text()
 
 
 def test_stage_hub_folder_missing_research_license_raises(tmp_path: Path) -> None:

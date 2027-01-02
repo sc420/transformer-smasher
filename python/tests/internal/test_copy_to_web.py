@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import pytest
 
-from transformer_smasher.copy_to_web import copy_model, copy_to_web, main, parse_args
+from transformer_smasher.copy_to_web import copy_model, main, parse_args, replace_dir
 from transformer_smasher.internal.models import LLAMA_1B, MODELS
 
 
@@ -66,22 +66,22 @@ def test_main_missing_patch_exits() -> None:
         main()
 
 
-def test_copy_to_web_copies_tree(tmp_path: Path) -> None:
+def test_replace_dir_copies_tree(tmp_path: Path) -> None:
     src = tmp_path / "src"
     dst = tmp_path / "dst"
     (src / "onnxruntime-genai").mkdir(parents=True)
     (src / "onnxruntime-genai" / "model.onnx").write_bytes(b"onnx")
-    copy_to_web(src, dst)
+    replace_dir(src, dst)
     assert (dst / "onnxruntime-genai" / "model.onnx").read_bytes() == b"onnx"
 
 
-def test_copy_to_web_replaces_existing_dest(tmp_path: Path) -> None:
+def test_replace_dir_existing_dst_replaces_tree(tmp_path: Path) -> None:
     src = tmp_path / "src"
     dst = tmp_path / "dst"
     src.mkdir()
     (src / "model.onnx").write_bytes(b"new")
     dst.mkdir()
     (dst / "stale.txt").write_text("old", encoding="utf-8")
-    copy_to_web(src, dst)
+    replace_dir(src, dst)
     assert (dst / "model.onnx").read_bytes() == b"new"
     assert not (dst / "stale.txt").exists()

@@ -16,7 +16,7 @@ def test_get_model_folder_returns_spec() -> None:
     assert get_model("Qwen2.5-3B-Instruct") == QWEN_3B
 
 
-def test_get_model_unknown_name_raises() -> None:
+def test_get_model_unknown_id_raises() -> None:
     with pytest.raises(ValueError, match="Unknown model"):
         get_model("llama-3b")
 

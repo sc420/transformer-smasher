@@ -21,7 +21,7 @@ ALLOW_PATTERNS: Final[tuple[str, ...]] = (
 )
 
 
-def ensure_model(repo_id: str, local_dir: Path) -> Path:
+def ensure_downloaded_model(repo_id: str, local_dir: Path) -> Path:
     """Download the public weight copy if it is not already on disk."""
     if _snapshot_ready(local_dir):
         return local_dir

@@ -133,7 +133,7 @@ def _insert_embed_scale(model: onnx.ModelProto) -> None:
     nodes = list(model.graph.node)
     by_name = {node.name: node for node in nodes}
     producers = _producers(nodes)
-    norm = _require_node(by_name, "/model/layers.0/input_layernorm/LayerNorm")
+    norm = _get_node(by_name, "/model/layers.0/input_layernorm/LayerNorm")
     if not norm.input or not norm.input[0]:
         raise RuntimeError(f"{norm.name} is missing residual or output.")
     embed_out = str(norm.input[0])
@@ -222,15 +222,15 @@ def _mlp_skip_name(*, layer: int, num_layers: int) -> str:
     return f"/model/layers.{num_layers}/final_norm_layernorm/SkipLayerNorm"
 
 
-def _require_node(by_name: dict[str, NodeProto], name: str) -> NodeProto:
+def _get_node(by_name: dict[str, NodeProto], name: str) -> NodeProto:
     node = by_name.get(name)
     if node is None:
         raise RuntimeError(f"Missing {name}.")
     return node
 
 
-def _require_skip(by_name: dict[str, NodeProto], name: str) -> NodeProto:
-    node = _require_node(by_name, name)
+def _get_skip(by_name: dict[str, NodeProto], name: str) -> NodeProto:
+    node = _get_node(by_name, name)
     if node.op_type != _SKIP_OP:
         raise RuntimeError(f"{name} is {node.op_type}, not {_SKIP_OP}.")
     return node
@@ -257,7 +257,7 @@ def _ensure_skip_sum(skip: NodeProto) -> str:
     return str(skip.output[3])
 
 
-def _require_output_0(node: NodeProto) -> str:
+def _get_output_0(node: NodeProto) -> str:
     if not node.output or not node.output[0]:
         raise RuntimeError(f"{node.name} is missing output_0.")
     return str(node.output[0])
@@ -292,19 +292,19 @@ def _queue_attn_norm(
     insert_after: dict[str, list[NodeProto]],
 ) -> None:
     if layer == 0:
-        norm = _require_node(by_name, "/model/layers.0/input_layernorm/LayerNorm")
+        norm = _get_node(by_name, "/model/layers.0/input_layernorm/LayerNorm")
         if norm.op_type != _NORM_OP:
             raise RuntimeError(f"{norm.name} is {norm.op_type}, not {_NORM_OP}.")
         if not norm.input:
             raise RuntimeError(f"{norm.name} is missing residual or output.")
-        normalized = _require_output_0(norm)
+        normalized = _get_output_0(norm)
         raw = norm.input[0]
         anchor = norm.name
     else:
-        skip = _require_skip(
+        skip = _get_skip(
             by_name, f"/model/layers.{layer}/input_layernorm/SkipLayerNorm"
         )
-        normalized = _require_output_0(skip)
+        normalized = _get_output_0(skip)
         raw = _ensure_skip_sum(skip)
         anchor = skip.name
     _queue_blend(
@@ -324,13 +324,13 @@ def _queue_mlp_norm(
     rewires: list[tuple[str, str]],
     insert_after: dict[str, list[NodeProto]],
 ) -> None:
-    skip = _require_skip(by_name, _attn_skip_name(layer))
+    skip = _get_skip(by_name, _attn_skip_name(layer))
     _queue_blend(
         rewires,
         insert_after,
         anchor=skip.name,
         prefix=f"/model/layers.{layer}/mlp_norm",
-        normalized=_require_output_0(skip),
+        normalized=_get_output_0(skip),
         raw=_ensure_skip_sum(skip),
         enabled=_gather_output("mlp_norm", layer),
     )
@@ -342,7 +342,7 @@ def _queue_final_norm(
     rewires: list[tuple[str, str]],
     insert_after: dict[str, list[NodeProto]],
 ) -> None:
-    skip = _require_skip(
+    skip = _get_skip(
         by_name, f"/model/layers.{num_layers}/final_norm_layernorm/SkipLayerNorm"
     )
     _queue_blend(
@@ -350,7 +350,7 @@ def _queue_final_norm(
         insert_after,
         anchor=skip.name,
         prefix="/model/final_norm",
-        normalized=_require_output_0(skip),
+        normalized=_get_output_0(skip),
         raw=_ensure_skip_sum(skip),
         enabled=FINAL_NORM_INPUT,
     )
@@ -384,7 +384,7 @@ def _queue_block_write(
     producer = producers.get(block_out)
     if producer is None:
         raise RuntimeError(f"Missing producer of {block_out}.")
-    skip = _require_skip(by_name, skip_name)
+    skip = _get_skip(by_name, skip_name)
     residual_index, block_index = _skip_slots(skip, block_out)
     residual = skip.input[residual_index]
 

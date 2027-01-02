@@ -44,21 +44,38 @@ def load_patched_session(model_dir: Path) -> ort.InferenceSession:
     return ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
 
 
-def encode_prompt(
-    tokenizer: PreTrainedTokenizerBase, prompt: str
-) -> dict[str, torch.Tensor]:
-    """Wrap a user question in the Instruct chat format and tokenize it."""
-    messages = [{"role": "user", "content": prompt}]
-    encoded = tokenizer.apply_chat_template(
-        messages,
-        add_generation_prompt=True,
-        tokenize=True,
-        return_tensors="pt",
-        return_dict=True,
-    )
-    if not isinstance(encoded, Mapping):
-        raise TypeError("Tokenizer did not return a mapping of tensors.")
-    return dict(encoded)
+def read_eos_ids(model_dir: Path) -> frozenset[int]:
+    """Return EOS ids from generation_config.json."""
+    path = model_dir / "generation_config.json"
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise TypeError("generation_config.json must be a JSON object.")
+    value = payload.get("eos_token_id")
+    if isinstance(value, int):
+        return frozenset({value})
+    if (
+        isinstance(value, list)
+        and value
+        and all(isinstance(item, int) for item in value)
+    ):
+        return frozenset(value)
+    raise ValueError("generation_config.json is missing eos_token_id.")
+
+
+def session_num_layers(session: OnnxSession) -> int:
+    """Return the KV-cache layer count from the session inputs."""
+    return len(_past_keys(session))
+
+
+def smash_numpy_dtype(session: OnnxSession) -> npt.DTypeLike:
+    """Return the numpy dtype that matches the packed smash inputs."""
+    for item in session.get_inputs():
+        if item.name == PACKED_SMASH_INPUTS[0]:
+            type_name = str(getattr(item, "type", "tensor(float)"))
+            if "float16" in type_name:
+                return np.float16
+            return np.float32
+    raise RuntimeError("ONNX is missing attn_scale.")
 
 
 def greedy_onnx_answer(
@@ -80,7 +97,7 @@ def greedy_onnx_answer(
     packed = (
         dict(smash_feeds)
         if smash_feeds is not None
-        else healthy_smash_feeds(num_layers, _smash_numpy_dtype(session))
+        else healthy_smash_feeds(num_layers, smash_numpy_dtype(session))
     )
     past = _empty_past(num_layers, num_kv_heads, head_dim)
     generated: list[int] = []
@@ -107,9 +124,21 @@ def greedy_onnx_answer(
     return str(text).strip()
 
 
-def session_num_layers(session: OnnxSession) -> int:
-    """Return the KV-cache layer count from the session inputs."""
-    return len(_past_keys(session))
+def encode_prompt(
+    tokenizer: PreTrainedTokenizerBase, prompt: str
+) -> dict[str, torch.Tensor]:
+    """Wrap a user question in the Instruct chat format and tokenize it."""
+    messages = [{"role": "user", "content": prompt}]
+    encoded = tokenizer.apply_chat_template(
+        messages,
+        add_generation_prompt=True,
+        tokenize=True,
+        return_tensors="pt",
+        return_dict=True,
+    )
+    if not isinstance(encoded, Mapping):
+        raise TypeError("Tokenizer did not return a mapping of tensors.")
+    return dict(encoded)
 
 
 def read_head_dim(model_dir: Path) -> int:
@@ -128,39 +157,6 @@ def read_head_dim(model_dir: Path) -> int:
     if hidden % heads != 0:
         raise ValueError("hidden_size must divide by num_attention_heads.")
     return hidden // heads
-
-
-def read_eos_ids(model_dir: Path) -> frozenset[int]:
-    """Return EOS ids from generation_config.json."""
-    path = model_dir / "generation_config.json"
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(payload, dict):
-        raise TypeError("generation_config.json must be a JSON object.")
-    value = payload.get("eos_token_id")
-    if isinstance(value, int):
-        return frozenset({value})
-    if (
-        isinstance(value, list)
-        and value
-        and all(isinstance(item, int) for item in value)
-    ):
-        return frozenset(value)
-    raise ValueError("generation_config.json is missing eos_token_id.")
-
-
-def smash_numpy_dtype(session: OnnxSession) -> npt.DTypeLike:
-    """Return the numpy dtype that matches the packed smash inputs."""
-    return _smash_numpy_dtype(session)
-
-
-def _smash_numpy_dtype(session: OnnxSession) -> npt.DTypeLike:
-    for item in session.get_inputs():
-        if item.name == PACKED_SMASH_INPUTS[0]:
-            type_name = str(getattr(item, "type", "tensor(float)"))
-            if "float16" in type_name:
-                return np.float16
-            return np.float32
-    raise RuntimeError("ONNX is missing attn_scale.")
 
 
 def _past_keys(session: OnnxSession) -> list[Any]:

@@ -60,13 +60,13 @@ def check_patched_files(
 
 
 def stage_hub_folder(
-    dest: Path,
+    dst: Path,
     model: ModelSpec,
     onnx_dir: Path | None = None,
     tokenizer_dir: Path | None = None,
     weights_dir: Path | None = None,
 ) -> Path:
-    """Copy the patched model into the Hub layout under dest."""
+    """Copy the patched model into the Hub layout under dst."""
     onnx_dir = patched_onnx_dir(model) if onnx_dir is None else onnx_dir
     tokenizer_dir = (
         patched_tokenizer_dir(model) if tokenizer_dir is None else tokenizer_dir
@@ -74,19 +74,19 @@ def stage_hub_folder(
     weights_dir = base_dir(model) if weights_dir is None else weights_dir
     check_patched_files(onnx_dir, tokenizer_dir)
 
-    if dest.exists():
-        shutil.rmtree(dest)
-    dest.mkdir(parents=True)
+    if dst.exists():
+        shutil.rmtree(dst)
+    dst.mkdir(parents=True)
 
-    onnx_dest = dest / ONNX_DIR_NAME
-    onnx_dest.mkdir()
-    shutil.copy2(onnx_dir / "model.onnx", onnx_dest / "model.onnx")
-    shutil.copy2(onnx_dir / "model.onnx.data", onnx_dest / "model.onnx.data")
-    copy_browser_files(tokenizer_dir, dest)
+    onnx_dst = dst / ONNX_DIR_NAME
+    onnx_dst.mkdir()
+    shutil.copy2(onnx_dir / "model.onnx", onnx_dst / "model.onnx")
+    shutil.copy2(onnx_dir / "model.onnx.data", onnx_dst / "model.onnx.data")
+    copy_browser_files(tokenizer_dir, dst)
 
-    (dest / "README.md").write_text(model_card(model), encoding="utf-8")
-    write_license_files(dest, model, weights_dir)
-    return dest
+    (dst / "README.md").write_text(model_card(model), encoding="utf-8")
+    write_license_files(dst, model, weights_dir)
+    return dst
 
 
 def upload_hub_folder(folder: Path, repo_id: str, model: ModelSpec) -> str:

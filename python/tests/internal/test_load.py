@@ -9,7 +9,7 @@ def test_load_tokenizer_sets_pad_token() -> None:
     tokenizer.pad_token_id = None
     tokenizer.eos_token = "</s>"
     with (
-        patch("transformer_smasher.internal.load.ensure_model"),
+        patch("transformer_smasher.internal.load.ensure_downloaded_model"),
         patch(
             "transformer_smasher.internal.load.AutoTokenizer.from_pretrained",
             return_value=tokenizer,
