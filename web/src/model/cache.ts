@@ -65,6 +65,24 @@ export async function clearModelCache(): Promise<void> {
   await caches.delete(CACHE_NAME);
 }
 
+export async function storeCachedFile(
+  cache: Cache,
+  url: string,
+  bytes: Uint8Array,
+): Promise<boolean> {
+  try {
+    await cache.put(url, new Response(bytesAsArrayBuffer(bytes), {
+      headers: {
+        "Content-Type": "application/octet-stream",
+        "Content-Length": String(bytes.byteLength),
+      },
+    }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function loadFile(
   cache: Cache,
   url: string,
@@ -98,24 +116,6 @@ async function loadFile(
     await storeCachedFile(cache, url, bytes);
   }
   return { bytes };
-}
-
-export async function storeCachedFile(
-  cache: Cache,
-  url: string,
-  bytes: Uint8Array,
-): Promise<boolean> {
-  try {
-    await cache.put(url, new Response(bytesAsArrayBuffer(bytes), {
-      headers: {
-        "Content-Type": "application/octet-stream",
-        "Content-Length": String(bytes.byteLength),
-      },
-    }));
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 async function readBytes(

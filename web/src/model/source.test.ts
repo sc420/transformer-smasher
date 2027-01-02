@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { requireModel } from "./model_list";
+import { getModel } from "./model_list";
 import { modelDirs } from "./source";
 
-const llama = requireModel("llama-1b");
-const qwen = requireModel("qwen2.5-1.5b");
+const llama = getModel("llama-1b");
+const qwen = getModel("qwen2.5-1.5b");
 
 describe("modelDirs", () => {
   it("loads Hugging Face files from the model Hub repo", () => {

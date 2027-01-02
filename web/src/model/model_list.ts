@@ -50,10 +50,10 @@ export function defaultModel(phone: boolean): BuiltinModel {
   return picked;
 }
 
-export function requireModel(id: string): BuiltinModel {
-  const picked = MODELS.find((model) => model.id === id);
+export function getModel(modelId: string): BuiltinModel {
+  const picked = MODELS.find((model) => model.id === modelId);
   if (!picked) {
-    throw new Error(`Unknown model ${id}.`);
+    throw new Error(`Unknown model ${modelId}.`);
   }
   return picked;
 }

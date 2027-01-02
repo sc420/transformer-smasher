@@ -21,23 +21,6 @@ export type TensorMeta = {
   shape?: readonly (number | string)[];
 };
 
-export function readModelConfig(files: ModelFiles): ModelConfig {
-  const config = asRecord(files.config, "config.json");
-  const generation = asRecord(files.generationConfig, "generation_config.json");
-  const tokenizerConfig = asRecord(files.tokenizerConfig, "tokenizer_config.json");
-  const hiddenSize = requireInt(config, "hidden_size", "config.json");
-  const numHeads = requireInt(config, "num_attention_heads", "config.json");
-  return {
-    numLayers: requireInt(config, "num_hidden_layers", "config.json"),
-    hiddenSize,
-    numKeyValueHeads: requireInt(config, "num_key_value_heads", "config.json"),
-    vocabSize: requireInt(config, "vocab_size", "config.json"),
-    headDim: readHeadDim(config, hiddenSize, numHeads),
-    eosTokenIds: readEosTokenIds(generation.eos_token_id),
-    chatTemplate: readChatTemplate(files.chatTemplateJinja, tokenizerConfig),
-  };
-}
-
 export async function loadModelConfig(dir: string): Promise<ModelConfig> {
   const [config, generationConfig, tokenizerConfig, chatTemplateJinja] = await Promise.all([
     fetchModelJson(`${dir}/config.json`, "config.json"),
@@ -51,6 +34,23 @@ export async function loadModelConfig(dir: string): Promise<ModelConfig> {
     tokenizerConfig,
     chatTemplateJinja,
   });
+}
+
+export function readModelConfig(files: ModelFiles): ModelConfig {
+  const config = asRecord(files.config, "config.json");
+  const generation = asRecord(files.generationConfig, "generation_config.json");
+  const tokenizerConfig = asRecord(files.tokenizerConfig, "tokenizer_config.json");
+  const hiddenSize = getInt(config, "hidden_size", "config.json");
+  const numHeads = getInt(config, "num_attention_heads", "config.json");
+  return {
+    numLayers: getInt(config, "num_hidden_layers", "config.json"),
+    hiddenSize,
+    numKeyValueHeads: getInt(config, "num_key_value_heads", "config.json"),
+    vocabSize: getInt(config, "vocab_size", "config.json"),
+    headDim: readHeadDim(config, hiddenSize, numHeads),
+    eosTokenIds: readEosTokenIds(generation.eos_token_id),
+    chatTemplate: readChatTemplate(files.chatTemplateJinja, tokenizerConfig),
+  };
 }
 
 export function checkSessionLayout(
@@ -73,13 +73,26 @@ export function checkSessionLayout(
   checkFixedDim(tensorShape(logits, "logits").at(-1), config.vocabSize, "vocab");
 }
 
+export async function fetchModelJson(url: string, name: string): Promise<unknown> {
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`Could not load ${name}`);
+  }
+  const text = await res.text();
+  // Vite serves index.html for a missing public file, with status 200.
+  if (isHtmlFallback(res, text)) {
+    throw new Error(`Could not load ${name}`);
+  }
+  return JSON.parse(text) as unknown;
+}
+
 function readHeadDim(
   config: Record<string, unknown>,
   hiddenSize: number,
   numHeads: number,
 ): number {
   if (config.head_dim !== undefined) {
-    return requireInt(config, "head_dim", "config.json");
+    return getInt(config, "head_dim", "config.json");
   }
   if (hiddenSize % numHeads !== 0) {
     throw new Error("hidden_size must divide by num_attention_heads.");
@@ -117,7 +130,7 @@ function asRecord(value: unknown, file: string): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-function requireInt(record: Record<string, unknown>, key: string, file: string): number {
+function getInt(record: Record<string, unknown>, key: string, file: string): number {
   const value = record[key];
   if (!isInt(value) || value <= 0) {
     throw new Error(`${file} is missing ${key}.`);
@@ -150,19 +163,6 @@ function checkFixedDim(
   if (value !== expected) {
     throw new Error(`config.json has ${label} ${expected}, ONNX has ${value}.`);
   }
-}
-
-export async function fetchModelJson(url: string, name: string): Promise<unknown> {
-  const res = await fetch(url);
-  if (!res.ok) {
-    throw new Error(`Could not load ${name}`);
-  }
-  const text = await res.text();
-  // Vite serves index.html for a missing public file, with status 200.
-  if (isHtmlFallback(res, text)) {
-    throw new Error(`Could not load ${name}`);
-  }
-  return JSON.parse(text) as unknown;
 }
 
 async function fetchOptionalText(url: string): Promise<string | null> {

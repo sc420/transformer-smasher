@@ -41,6 +41,40 @@ export type ChatTokenizer = {
   banLists: BanLists;
 };
 
+export async function loadTokenizer(
+  config: ModelConfig,
+  dir: string,
+): Promise<ChatTokenizer> {
+  const tokenizerJson = await fetchModelJson(`${dir}/tokenizer.json`, "tokenizer.json");
+  const tokenizerConfig = await fetchModelJson(
+    `${dir}/tokenizer_config.json`,
+    "tokenizer_config.json",
+  );
+  const tokenizer = new Tokenizer(tokenizerJson as object, tokenizerConfig as object);
+  const configRecord = tokenizerConfig as { bos_token?: unknown; eos_token?: unknown };
+  const bosToken = tokenText(configRecord.bos_token);
+  const eosToken = tokenText(configRecord.eos_token);
+  return {
+    encodePrompt(prompt: string, smash: PromptSmash = HEALTHY_PROMPT): number[] {
+      return encodeChatPrompt(
+        config.chatTemplate,
+        prompt,
+        bosToken,
+        eosToken,
+        (text) => tokenizer.encode(text, { add_special_tokens: false }).ids,
+        smash,
+      );
+    },
+    decode(ids: number[]): string {
+      return tokenizer.decode(ids, { skip_special_tokens: true }).trim();
+    },
+    banLists: buildBanLists(
+      (id) => tokenizer.decode([id], { skip_special_tokens: false }),
+      config.vocabSize,
+    ),
+  };
+}
+
 export function encodeChatPrompt(
   chatTemplate: string,
   prompt: string,
@@ -145,40 +179,6 @@ export function bannedTokenIds(
     }
   }
   return banned;
-}
-
-export async function loadTokenizer(
-  config: ModelConfig,
-  dir: string,
-): Promise<ChatTokenizer> {
-  const tokenizerJson = await fetchModelJson(`${dir}/tokenizer.json`, "tokenizer.json");
-  const tokenizerConfig = await fetchModelJson(
-    `${dir}/tokenizer_config.json`,
-    "tokenizer_config.json",
-  );
-  const tokenizer = new Tokenizer(tokenizerJson as object, tokenizerConfig as object);
-  const configRecord = tokenizerConfig as { bos_token?: unknown; eos_token?: unknown };
-  const bosToken = tokenText(configRecord.bos_token);
-  const eosToken = tokenText(configRecord.eos_token);
-  return {
-    encodePrompt(prompt: string, smash: PromptSmash = HEALTHY_PROMPT): number[] {
-      return encodeChatPrompt(
-        config.chatTemplate,
-        prompt,
-        bosToken,
-        eosToken,
-        (text) => tokenizer.encode(text, { add_special_tokens: false }).ids,
-        smash,
-      );
-    },
-    decode(ids: number[]): string {
-      return tokenizer.decode(ids, { skip_special_tokens: true }).trim();
-    },
-    banLists: buildBanLists(
-      (id) => tokenizer.decode([id], { skip_special_tokens: false }),
-      config.vocabSize,
-    ),
-  };
 }
 
 function promptSpan(rendered: string, prompt: string): string {

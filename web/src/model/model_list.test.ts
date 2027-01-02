@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultModel, MODELS, requireModel } from "./model_list";
+import { defaultModel, getModel, MODELS } from "./model_list";
 
 describe("MODELS", () => {
   it("lists the four built-in Instruct models", () => {
@@ -17,6 +17,6 @@ describe("MODELS", () => {
   });
 
   it("throws when the picker value is unknown", () => {
-    expect(() => requireModel("llama-3b")).toThrow("Unknown model llama-3b.");
+    expect(() => getModel("llama-3b")).toThrow("Unknown model llama-3b.");
   });
 });

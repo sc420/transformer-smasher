@@ -5,8 +5,8 @@ import { loadModelConfig, type ModelConfig } from "./model/config";
 import { cacheHasModel, cacheIsEmpty, clearModelCache } from "./model/cache";
 import {
   defaultModel,
+  getModel,
   MODELS,
-  requireModel,
   type BuiltinModel,
 } from "./model/model_list";
 import { SmashModel } from "./model/session";
@@ -489,7 +489,7 @@ async function runOutputs(kind: "random" | "smash"): Promise<void> {
   const id = beginRun(kind);
   const runSmash = currentSmash();
   try {
-    await ensureModel(id);
+    await ensureLoadedModel(id);
     if (!isCurrent(id)) {
       return;
     }
@@ -522,7 +522,7 @@ async function runOutputs(kind: "random" | "smash"): Promise<void> {
   }
 }
 
-async function ensureModel(id: number): Promise<void> {
+async function ensureLoadedModel(id: number): Promise<void> {
   if (!config || model.loaded) {
     return;
   }
@@ -830,7 +830,7 @@ function fillModelPicker(): void {
 }
 
 async function switchModel(id: string): Promise<void> {
-  const next = requireModel(id);
+  const next = getModel(id);
   if (next.id === currentModel.id) {
     return;
   }

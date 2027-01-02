@@ -88,7 +88,7 @@ export class SmashModel {
     maxNewTokens = DEFAULT_MAX_NEW_TOKENS,
     signal?: AbortSignal,
   ): Promise<GenerateResult> {
-    const { session, config } = this.requireLoaded();
+    const { session, config } = this.getLoaded();
     const eosTokenIds = new Set(config.eosTokenIds);
     const smashInputs = smashTensors(smash);
     const generated: number[] = [];
@@ -130,7 +130,7 @@ export class SmashModel {
     }
   }
 
-  private requireLoaded(): {
+  private getLoaded(): {
     session: ort.InferenceSession;
     config: ModelConfig;
   } {
