@@ -616,7 +616,6 @@ body {
 /* Dialogs */
 
 dialog {
-  width: min(28rem, calc(100vw - 2rem)); /* design caps the dialog at 28rem */
   padding: var(--space-4);
   border: 1px solid var(--border);
   border-radius: var(--radius-medium);

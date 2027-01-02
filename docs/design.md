@@ -53,7 +53,7 @@ Model holds the title, LLM stack, and inspector. Console holds the prompt and ou
 | Random smash, Smash, Clear all | Right, under prompt         | One row. Status line sits on the right edge, lined up with Prompt presets and output stats                  |
 | Healthy output                 | Right, under buttons        | Half of leftover right height, inner scroll                                                                 |
 | Smashed output                 | Right, under Healthy output | Half of leftover right height, inner scroll                                                                 |
-| Settings panel                 | Overlay dialog              | Centered, max 28rem wide, inner scroll                                                                      |
+| Settings panel                 | Overlay dialog              | Centered, inner scroll                                                                                      |
 | Error details                  | Overlay dialog              | Same dialog pattern as Settings. Shows the error message and stack                                          |
 
 ### 2.2 Phone
