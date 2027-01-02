@@ -30,7 +30,7 @@ def test_main_unchanged_answer_exits() -> None:
             "transformer_smasher.print_smash.print_model_smash",
             side_effect=[True, False, True, True],
         ),
-        pytest.raises(SystemExit, match="llama-1b"),
+        pytest.raises(SystemExit, match="Llama 3.2 1B Instruct"),
     ):
         main()
 
