@@ -2,12 +2,11 @@ from pathlib import Path
 
 import pytest
 
-from transformer_smasher.internal.license.write import (
+from transformer_smasher.internal.hf.license.write import (
     LICENSE_NAME,
     NOTICE_NAME,
     NOTICE_TEXT,
     apache_license_text,
-    card_license,
     llama32_license_text,
     write_license_files,
 )
@@ -73,21 +72,6 @@ def test_write_license_files_missing_research_license_raises(tmp_path: Path) -> 
 
     with pytest.raises(FileNotFoundError, match="LICENSE"):
         write_license_files(dest, QWEN_3B, weights_dir)
-
-
-def test_card_license_llama_returns_llama_id() -> None:
-    assert card_license(LLAMA_1B) == "license: llama3.2\n"
-
-
-def test_card_license_apache_returns_apache_id() -> None:
-    assert card_license(SMOLLM2_360M) == "license: apache-2.0\n"
-
-
-def test_card_license_qwen_3b_uses_research_license() -> None:
-    block = card_license(QWEN_3B)
-    assert "license: other" in block
-    assert "license_name: qwen-research" in block
-    assert "Qwen/Qwen2.5-3B-Instruct" in block
 
 
 def test_llama32_license_text_contains_notice_sentence() -> None:

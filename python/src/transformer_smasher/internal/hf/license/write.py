@@ -1,4 +1,4 @@
-"""Write Hub license files and the model-card license YAML."""
+"""Write LICENSE and NOTICE files for a staged Hub repo."""
 
 import shutil
 from pathlib import Path
@@ -11,10 +11,6 @@ NOTICE_NAME: Final[str] = "NOTICE"
 NOTICE_TEXT: Final[str] = (
     "Llama 3.2 is licensed under the Llama 3.2 Community License, "
     "Copyright © Meta Platforms, Inc. All Rights Reserved.\n"
-)
-QWEN_LICENSE_NAME: Final[str] = "qwen-research"
-QWEN_LICENSE_LINK: Final[str] = (
-    "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct/blob/main/LICENSE"
 )
 
 
@@ -35,17 +31,6 @@ def write_license_files(dest: Path, model: ModelSpec, weights_dir: Path) -> None
         f"Base model license is missing in {weights_dir}. "
         "Download the weights again so LICENSE is present."
     )
-
-
-def card_license(model: ModelSpec) -> str:
-    """Return the Hub model-card YAML license block for one model."""
-    if model.license == "qwen-research":
-        return (
-            "license: other\n"
-            f"license_name: {QWEN_LICENSE_NAME}\n"
-            f"license_link: {QWEN_LICENSE_LINK}\n"
-        )
-    return f"license: {model.license}\n"
 
 
 def llama32_license_text() -> str:

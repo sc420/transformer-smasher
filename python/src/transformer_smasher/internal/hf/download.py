@@ -1,4 +1,4 @@
-"""Download the model."""
+"""Download model weights from Hugging Face."""
 
 from pathlib import Path
 from typing import Final

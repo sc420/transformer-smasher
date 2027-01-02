@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 from transformer_smasher.internal.browser_files import copy_browser_files
-from transformer_smasher.internal.download import ensure_model
+from transformer_smasher.internal.hf.download import ensure_model
 from transformer_smasher.internal.models import MODELS, ModelSpec
 from transformer_smasher.internal.onnx_patch import insert_smash_feeds
 from transformer_smasher.internal.paths import (

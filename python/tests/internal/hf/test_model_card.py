@@ -1,4 +1,4 @@
-from transformer_smasher.internal.model_card import model_card
+from transformer_smasher.internal.hf.model_card import model_card
 from transformer_smasher.internal.models import LLAMA_1B, QWEN_3B, SMOLLM2_360M
 
 

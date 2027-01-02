@@ -4,7 +4,7 @@ from pathlib import Path
 
 from transformers import AutoTokenizer, PreTrainedTokenizerBase
 
-from transformer_smasher.internal.download import ensure_model
+from transformer_smasher.internal.hf.download import ensure_model
 
 
 def load_tokenizer(model_dir: Path, repo_id: str) -> PreTrainedTokenizerBase:

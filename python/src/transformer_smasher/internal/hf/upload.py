@@ -7,8 +7,8 @@ from typing import Final
 from huggingface_hub import HfApi, get_token
 
 from transformer_smasher.internal.browser_files import BROWSER_FILES, copy_browser_files
-from transformer_smasher.internal.license.write import write_license_files
-from transformer_smasher.internal.model_card import model_card
+from transformer_smasher.internal.hf.license.write import write_license_files
+from transformer_smasher.internal.hf.model_card import model_card
 from transformer_smasher.internal.models import ModelSpec
 from transformer_smasher.internal.paths import (
     base_dir,

@@ -3,19 +3,19 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from transformer_smasher.internal.hub_upload import (
-    check_patched_files,
-    get_repo_id,
-    require_hub_login,
-    stage_hub_folder,
-    upload_hub_folder,
-)
-from transformer_smasher.internal.license.write import (
+from transformer_smasher.internal.hf.license.write import (
     LICENSE_NAME,
     NOTICE_NAME,
     NOTICE_TEXT,
     apache_license_text,
     llama32_license_text,
+)
+from transformer_smasher.internal.hf.upload import (
+    check_patched_files,
+    get_repo_id,
+    require_hub_login,
+    stage_hub_folder,
+    upload_hub_folder,
 )
 from transformer_smasher.internal.models import (
     LLAMA_1B,
@@ -61,7 +61,7 @@ def test_get_repo_id_extra_slash_raises() -> None:
 
 def test_require_hub_login_missing_token_raises() -> None:
     with (
-        patch("transformer_smasher.internal.hub_upload.get_token", return_value=None),
+        patch("transformer_smasher.internal.hf.upload.get_token", return_value=None),
         pytest.raises(RuntimeError, match="hf auth login"),
     ):
         require_hub_login()
@@ -69,7 +69,7 @@ def test_require_hub_login_missing_token_raises() -> None:
 
 def test_require_hub_login_present_token_passes() -> None:
     with patch(
-        "transformer_smasher.internal.hub_upload.get_token", return_value="hf_test"
+        "transformer_smasher.internal.hf.upload.get_token", return_value="hf_test"
     ):
         require_hub_login()
 
@@ -132,7 +132,7 @@ def test_stage_hub_folder_missing_research_license_raises(tmp_path: Path) -> Non
 
 def test_upload_hub_folder_creates_repo_then_uploads(tmp_path: Path) -> None:
     api = MagicMock()
-    with patch("transformer_smasher.internal.hub_upload.HfApi", return_value=api):
+    with patch("transformer_smasher.internal.hf.upload.HfApi", return_value=api):
         url = upload_hub_folder(tmp_path, "sc420/Llama-3.2-1B-smasher-onnx", LLAMA_1B)
     api.create_repo.assert_called_once_with(
         repo_id="sc420/Llama-3.2-1B-smasher-onnx",

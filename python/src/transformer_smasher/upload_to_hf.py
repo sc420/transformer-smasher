@@ -4,7 +4,7 @@ import argparse
 import tempfile
 from pathlib import Path
 
-from transformer_smasher.internal.hub_upload import (
+from transformer_smasher.internal.hf.upload import (
     get_repo_id,
     require_hub_login,
     stage_hub_folder,
