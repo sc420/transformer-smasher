@@ -11,7 +11,6 @@ from transformer_smasher.internal.hub_upload import (
     upload_hub_folder,
 )
 from transformer_smasher.internal.models import model_ids, require_model
-from transformer_smasher.internal.paths import patched_onnx_dir
 
 
 def parse_args() -> argparse.Namespace:
@@ -33,6 +32,7 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     """Stage the patched files, then upload them to the given Hub repo."""
     args = parse_args()
+
     try:
         model = require_model(args.model)
         repo_id = require_repo_id(args.repo_id)
@@ -42,11 +42,9 @@ def main() -> None:
             url = upload_hub_folder(stage, repo_id, model)
     except (FileNotFoundError, RuntimeError, ValueError) as error:
         raise SystemExit(str(error)) from error
-    print(f"Uploaded patched model from {patched_onnx_dir(model)}")
+
+    print(f"Uploaded patched {model.display_name}.")
     print(url)
-    print(f"{url}/resolve/main/onnxruntime-genai/model.onnx")
-    print(f"{url}/resolve/main/onnxruntime-genai/model.onnx.data")
-    print(f"{url}/resolve/main/tokenizer.json")
 
 
 if __name__ == "__main__":

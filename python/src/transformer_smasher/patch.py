@@ -33,6 +33,7 @@ def patch_model(model: ModelSpec) -> None:
     onnx_dir = patched_onnx_dir(model)
     tokenizer_dir = patched_tokenizer_dir(model)
     ensure_model(model.weights, weights)
+
     with tempfile.TemporaryDirectory() as tmp:
         work_dir = Path(tmp)
         cmd = [
@@ -60,6 +61,7 @@ def patch_model(model: ModelSpec) -> None:
             dst=onnx_dir / "model.onnx",
         )
         shutil.copy2(work_dir / "model.onnx.data", onnx_dir / "model.onnx.data")
+
     copy_browser_files(weights, tokenizer_dir)
     print(f"Wrote patched model to {patched_dir(model)}")
 
@@ -67,6 +69,7 @@ def patch_model(model: ModelSpec) -> None:
 def main() -> None:
     """Patch every built-in model."""
     parse_args()
+
     try:
         for model in MODELS:
             print(f"Patching {model.display_name}")

@@ -63,7 +63,6 @@ def print_model_smash(model: ModelSpec) -> bool:
         healthy_answers[prompt] = text
         _print_answer(prompt=prompt, answer=text)
 
-    healthy = healthy_answers[SMASH_PROMPT]
     smashed = greedy_onnx_answer(
         session,
         tokenizer,
@@ -77,7 +76,7 @@ def print_model_smash(model: ModelSpec) -> bool:
     )
     _print_answer(prompt=SMASH_PROMPT, answer=smashed)
 
-    passed = healthy != smashed
+    passed = healthy_answers[SMASH_PROMPT] != smashed
     _print_banner(f"{_MODEL_MARK} {model.display_name}: Verdict")
     if passed:
         print(f"{_PASS_MARK} Smash changed the printed answer.")
@@ -104,6 +103,7 @@ def _print_answer(*, prompt: str, answer: str) -> None:
 def main() -> None:
     """Print the smash gate for every built-in model."""
     parse_args()
+
     failed: list[str] = []
     try:
         for model in MODELS:
@@ -111,6 +111,7 @@ def main() -> None:
                 failed.append(model.display_name)
     except (FileNotFoundError, RuntimeError, ValueError) as error:
         raise SystemExit(str(error)) from error
+
     _print_banner("All models")
     if failed:
         joined = ", ".join(failed)

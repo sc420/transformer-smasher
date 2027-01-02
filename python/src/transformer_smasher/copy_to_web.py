@@ -29,6 +29,7 @@ def copy_model(model: ModelSpec) -> None:
 def main() -> None:
     """Copy every patched built-in model into web/public."""
     parse_args()
+
     try:
         for model in MODELS:
             print(f"Copying {model.display_name}")
