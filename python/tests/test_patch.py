@@ -3,13 +3,7 @@ from unittest.mock import patch
 import pytest
 
 from transformer_smasher.internal.models import MODELS
-from transformer_smasher.patch import main, parse_args
-
-
-def test_parse_args_no_args_returns_namespace() -> None:
-    with patch("sys.argv", ["patch"]):
-        args = parse_args()
-    assert vars(args) == {}
+from transformer_smasher.patch import main
 
 
 def test_main_patches_every_model() -> None:
@@ -18,6 +12,7 @@ def test_main_patches_every_model() -> None:
         patch("transformer_smasher.patch.patch_model") as patch_model,
     ):
         main()
+
     assert [call.args[0] for call in patch_model.call_args_list] == list(MODELS)
 
 

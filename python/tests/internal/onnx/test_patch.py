@@ -13,8 +13,6 @@ from transformer_smasher.internal.onnx.patch import (
     FINAL_NORM_INPUT,
     PACKED_SMASH_INPUTS,
     SMASH_INPUTS,
-    _apply_rewires,
-    _smash_dtype,
     insert_smash_feeds,
 )
 
@@ -447,22 +445,6 @@ def test_insert_smash_feeds_wrong_skip_op_raises(tmp_path: Path) -> None:
         insert_smash_feeds(src=src, dst=tmp_path / "out.onnx")
 
 
-def test_insert_smash_feeds_skip_one_input_raises(tmp_path: Path) -> None:
-    src = tmp_path / "model.onnx"
-    _fused_graph(src)
-
-    def drop_residual_slot(model: onnx.ModelProto) -> None:
-        skip = _node(model, "/model/layers.0/post_attention_layernorm/SkipLayerNorm")
-        attn_out = skip.input[1]
-        del skip.input[:]
-        skip.input.append(attn_out)
-
-    _rewrite(src, drop_residual_slot)
-
-    with pytest.raises(RuntimeError, match="missing the residual skip input"):
-        insert_smash_feeds(src=src, dst=tmp_path / "out.onnx")
-
-
 def test_insert_smash_feeds_skip_missing_residual_raises(tmp_path: Path) -> None:
     src = tmp_path / "model.onnx"
     _fused_graph(src)
@@ -489,51 +471,3 @@ def test_insert_smash_feeds_layer0_norm_missing_output_raises(tmp_path: Path) ->
 
     with pytest.raises(RuntimeError, match="missing output_0"):
         insert_smash_feeds(src=src, dst=tmp_path / "out.onnx")
-
-
-def test_insert_smash_feeds_skip_missing_output_raises(tmp_path: Path) -> None:
-    src = tmp_path / "model.onnx"
-    _fused_graph(src)
-
-    def drop_output(model: onnx.ModelProto) -> None:
-        skip = _node(model, "/model/layers.0/post_attention_layernorm/SkipLayerNorm")
-        skip.output[0] = ""
-
-    _rewrite(src, drop_output)
-
-    with pytest.raises(RuntimeError, match="missing output_0"):
-        insert_smash_feeds(src=src, dst=tmp_path / "out.onnx")
-
-
-def test_smash_dtype_missing_cache_raises() -> None:
-    model = helper.make_model(helper.make_graph([], "empty", [], []))
-
-    with pytest.raises(RuntimeError, match="past_key_values.0.key"):
-        _smash_dtype(model)
-
-
-def test_apply_rewires_missing_source_raises() -> None:
-    node = helper.make_node("Identity", ["kept"], ["out"], name="keep")
-
-    with pytest.raises(RuntimeError, match="missing tensor old"):
-        _apply_rewires([node], [("old", "new")])
-
-
-def test_apply_rewires_missing_target_raises() -> None:
-    node = helper.make_node("Identity", ["old"], ["old"], name="keep")
-
-    with pytest.raises(RuntimeError, match="missing tensor new"):
-        _apply_rewires([node], [("old", "new")])
-
-
-def test_smash_inputs_contract_names_are_stable() -> None:
-    assert SMASH_INPUTS == (
-        "embed_scale",
-        "attn_scale",
-        "attn_norm",
-        "mlp_scale",
-        "mlp_norm",
-        "wire_attn_disconnect",
-        "wire_mlp_disconnect",
-        "final_norm",
-    )

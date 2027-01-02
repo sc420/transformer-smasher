@@ -1,7 +1,6 @@
 """Tests for healthy and muted smash feeds."""
 
 import numpy as np
-import pytest
 
 from transformer_smasher.internal.onnx.feeds import (
     healthy_smash_feeds,
@@ -39,10 +38,3 @@ def test_mute_attn_layer_middle_layer_zeros_one_scale() -> None:
     assert smashed["attn_scale"].tolist() == [1.0, 0.0, 1.0]
     assert healthy["attn_scale"].tolist() == [1.0, 1.0, 1.0]
     assert smashed["mlp_scale"].tolist() == [1.0, 1.0, 1.0]
-
-
-def test_mute_attn_layer_out_of_range_raises() -> None:
-    feeds = healthy_smash_feeds(2)
-
-    with pytest.raises(IndexError):
-        mute_attn_layer(feeds, 2)

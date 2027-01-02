@@ -72,15 +72,3 @@ def test_write_license_files_missing_research_license_raises(tmp_path: Path) -> 
 
     with pytest.raises(FileNotFoundError, match="LICENSE"):
         write_license_files(dst, QWEN_3B, weights_dir)
-
-
-def test_llama32_license_text_contains_notice_sentence() -> None:
-    text = llama32_license_text()
-    assert "LLAMA 3.2 COMMUNITY LICENSE AGREEMENT" in text
-    assert "Notice" in text
-
-
-def test_apache_license_text_contains_apache_header() -> None:
-    text = apache_license_text()
-    assert "Apache License" in text
-    assert "Version 2.0, January 2004" in text

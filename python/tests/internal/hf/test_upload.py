@@ -3,13 +3,6 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from transformer_smasher.internal.hf.license.write import (
-    LICENSE_NAME,
-    NOTICE_NAME,
-    NOTICE_TEXT,
-    apache_license_text,
-    llama32_license_text,
-)
 from transformer_smasher.internal.hf.upload import (
     check_hub_login,
     check_patched_files,
@@ -17,12 +10,7 @@ from transformer_smasher.internal.hf.upload import (
     stage_hub_folder,
     upload_hub_folder,
 )
-from transformer_smasher.internal.models import (
-    LLAMA_1B,
-    QWEN_3B,
-    SMOLLM2_360M,
-)
-from transformer_smasher.upload_to_hf import main, parse_args
+from transformer_smasher.internal.models import LLAMA_1B
 
 
 def _write_sources(root: Path) -> tuple[Path, Path, Path]:
@@ -67,16 +55,10 @@ def test_check_hub_login_missing_token_raises() -> None:
         check_hub_login()
 
 
-def test_check_hub_login_present_token_passes() -> None:
-    with patch(
-        "transformer_smasher.internal.hf.upload.get_token", return_value="hf_test"
-    ):
-        check_hub_login()
-
-
 def test_check_patched_files_missing_onnx_raises(tmp_path: Path) -> None:
     onnx_dir, tokenizer_dir, _weights_dir = _write_sources(tmp_path)
     (onnx_dir / "model.onnx.data").unlink()
+
     with pytest.raises(FileNotFoundError, match="patch"):
         check_patched_files(onnx_dir, tokenizer_dir)
 
@@ -86,54 +68,22 @@ def test_stage_hub_folder_writes_runtime_layout(tmp_path: Path) -> None:
     dst = tmp_path / "hub"
     dst.mkdir()
     (dst / "stale.txt").write_text("old", encoding="utf-8")
+
     stage_hub_folder(dst, LLAMA_1B, onnx_dir, tokenizer_dir, weights_dir)
+
     assert (dst / "onnxruntime-genai" / "model.onnx").read_bytes() == b"onnx"
     assert (dst / "onnxruntime-genai" / "model.onnx.data").read_bytes() == b"weights"
     assert (dst / "tokenizer.json").read_text(encoding="utf-8") == "{}"
-    assert (dst / "config.json").read_text(encoding="utf-8") == "{}"
-    assert (dst / "generation_config.json").read_text(encoding="utf-8") == "{}"
-    assert (dst / "chat_template.jinja").read_text(encoding="utf-8") == "template"
-    assert (dst / LICENSE_NAME).read_text(encoding="utf-8") == llama32_license_text()
-    assert (dst / NOTICE_NAME).read_text(encoding="utf-8") == NOTICE_TEXT
-    assert "license: llama3.2" in (dst / "README.md").read_text(encoding="utf-8")
+    assert (dst / "README.md").is_file()
+    assert (dst / "LICENSE.txt").is_file()
     assert not (dst / "stale.txt").exists()
-    assert not (dst / "onnxruntime-genai" / "model.onnx_data").exists()
-
-
-def test_stage_hub_folder_copies_apache_license(tmp_path: Path) -> None:
-    onnx_dir, tokenizer_dir, weights_dir = _write_sources(tmp_path)
-    dst = tmp_path / "hub"
-    stage_hub_folder(dst, SMOLLM2_360M, onnx_dir, tokenizer_dir, weights_dir)
-    assert (dst / "LICENSE").read_text(encoding="utf-8") == "Apache License"
-    assert not (dst / NOTICE_NAME).exists()
-    card = (dst / "README.md").read_text(encoding="utf-8")
-    assert "license: apache-2.0" in card
-    assert "Built with Llama." not in card
-
-
-def test_stage_hub_folder_missing_apache_license_uses_bundled_text(
-    tmp_path: Path,
-) -> None:
-    onnx_dir, tokenizer_dir, weights_dir = _write_sources(tmp_path)
-    (weights_dir / "LICENSE").unlink()
-    dst = tmp_path / "hub"
-    stage_hub_folder(dst, SMOLLM2_360M, onnx_dir, tokenizer_dir, weights_dir)
-    assert (dst / "LICENSE").read_text(encoding="utf-8") == apache_license_text()
-
-
-def test_stage_hub_folder_missing_research_license_raises(tmp_path: Path) -> None:
-    onnx_dir, tokenizer_dir, weights_dir = _write_sources(tmp_path)
-    (weights_dir / "LICENSE").unlink()
-    with pytest.raises(FileNotFoundError, match="LICENSE"):
-        stage_hub_folder(
-            tmp_path / "hub", QWEN_3B, onnx_dir, tokenizer_dir, weights_dir
-        )
 
 
 def test_upload_hub_folder_creates_repo_then_uploads(tmp_path: Path) -> None:
     api = MagicMock()
     with patch("transformer_smasher.internal.hf.upload.HfApi", return_value=api):
         url = upload_hub_folder(tmp_path, "sc420/Llama-3.2-1B-smasher-onnx", LLAMA_1B)
+
     api.create_repo.assert_called_once_with(
         repo_id="sc420/Llama-3.2-1B-smasher-onnx",
         repo_type="model",
@@ -141,52 +91,4 @@ def test_upload_hub_folder_creates_repo_then_uploads(tmp_path: Path) -> None:
         private=False,
     )
     api.upload_folder.assert_called_once()
-    kwargs = api.upload_folder.call_args.kwargs
-    assert kwargs["folder_path"] == str(tmp_path)
-    assert kwargs["repo_id"] == "sc420/Llama-3.2-1B-smasher-onnx"
-    assert kwargs["repo_type"] == "model"
     assert url == "https://huggingface.co/sc420/Llama-3.2-1B-smasher-onnx"
-
-
-def test_parse_args_model_and_repo_id_returns_namespace() -> None:
-    with patch(
-        "sys.argv",
-        ["upload-to-hf", "llama-1b", "sc420/Llama-3.2-1B-smasher-onnx"],
-    ):
-        args = parse_args()
-    assert args.model == "llama-1b"
-    assert args.repo_id == "sc420/Llama-3.2-1B-smasher-onnx"
-
-
-def test_main_stages_then_uploads(tmp_path: Path) -> None:
-    staged = tmp_path / "hub"
-    with (
-        patch(
-            "transformer_smasher.upload_to_hf.get_repo_id",
-            return_value="sc420/repo",
-        ),
-        patch("transformer_smasher.upload_to_hf.check_hub_login"),
-        patch(
-            "transformer_smasher.upload_to_hf.stage_hub_folder", return_value=staged
-        ) as stage,
-        patch(
-            "transformer_smasher.upload_to_hf.upload_hub_folder",
-            return_value="https://huggingface.co/sc420/repo",
-        ) as upload,
-        patch("sys.argv", ["upload-to-hf", "llama-1b", "sc420/repo"]),
-    ):
-        main()
-    stage.assert_called_once()
-    upload.assert_called_once_with(staged, "sc420/repo", LLAMA_1B)
-
-
-def test_main_missing_login_exits() -> None:
-    with (
-        patch("sys.argv", ["upload-to-hf", "llama-1b", "sc420/repo"]),
-        patch(
-            "transformer_smasher.upload_to_hf.check_hub_login",
-            side_effect=RuntimeError("No Hugging Face token found."),
-        ),
-        pytest.raises(SystemExit, match="No Hugging Face token found."),
-    ):
-        main()

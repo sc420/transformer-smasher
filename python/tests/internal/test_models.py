@@ -9,11 +9,15 @@ from transformer_smasher.internal.models import (
 
 
 def test_get_model_id_returns_spec() -> None:
-    assert get_model(" llama-1b ") == LLAMA_1B
+    model = get_model(" llama-1b ")
+
+    assert model == LLAMA_1B
 
 
 def test_get_model_folder_returns_spec() -> None:
-    assert get_model("Qwen2.5-3B-Instruct") == QWEN_3B
+    model = get_model("Qwen2.5-3B-Instruct")
+
+    assert model == QWEN_3B
 
 
 def test_get_model_unknown_id_raises() -> None:
@@ -24,5 +28,6 @@ def test_get_model_unknown_id_raises() -> None:
 def test_models_keep_unique_ids_and_folders() -> None:
     ids = [model.id for model in MODELS]
     folders = [model.folder for model in MODELS]
+
     assert len(ids) == len(set(ids))
     assert len(folders) == len(set(folders))

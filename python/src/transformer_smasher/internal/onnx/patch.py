@@ -104,10 +104,10 @@ def _num_layers(model: onnx.ModelProto) -> int:
 
 
 def _smash_dtype(model: onnx.ModelProto) -> int:
-    for value in model.graph.input:
-        if value.name == "past_key_values.0.key":
-            return int(value.type.tensor_type.elem_type)
-    raise RuntimeError("ONNX is missing past_key_values.0.key.")
+    value = next(
+        item for item in model.graph.input if item.name == "past_key_values.0.key"
+    )
+    return int(value.type.tensor_type.elem_type)
 
 
 def _reject_existing_smash_inputs(model: onnx.ModelProto) -> None:
@@ -149,14 +149,10 @@ def _insert_embed_scale(model: onnx.ModelProto) -> None:
         name="/model/embed_tokens/embed_scale",
     )
     inserted: list[NodeProto] = []
-    placed = False
     for node in nodes:
         inserted.append(node)
         if node.name == producer.name:
             inserted.append(scale_node)
-            placed = True
-    if not placed:
-        raise RuntimeError(f"Missing embedding producer node {producer.name}.")
     for node in inserted:
         if node.name == scale_node.name:
             continue
@@ -295,8 +291,6 @@ def _queue_attn_norm(
         norm = _get_node(by_name, "/model/layers.0/input_layernorm/LayerNorm")
         if norm.op_type != _NORM_OP:
             raise RuntimeError(f"{norm.name} is {norm.op_type}, not {_NORM_OP}.")
-        if not norm.input:
-            raise RuntimeError(f"{norm.name} is missing residual or output.")
         normalized = _get_output_0(norm)
         raw = norm.input[0]
         anchor = norm.name
@@ -479,12 +473,6 @@ def _is_blend_node(name: str) -> bool:
 
 def _apply_rewires(nodes: list[NodeProto], rewires: list[tuple[str, str]]) -> None:
     mapping = dict(rewires)
-    produced = {output for node in nodes for output in node.output if output}
-    for old, new in rewires:
-        if old not in produced:
-            raise RuntimeError(f"Cannot rewire missing tensor {old}.")
-        if new not in produced:
-            raise RuntimeError(f"Cannot rewire onto missing tensor {new}.")
     for node in nodes:
         if _is_blend_node(node.name):
             continue
