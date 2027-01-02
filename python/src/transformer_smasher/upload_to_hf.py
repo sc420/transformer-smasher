@@ -5,12 +5,12 @@ import tempfile
 from pathlib import Path
 
 from transformer_smasher.internal.hf.upload import (
+    check_hub_login,
     get_repo_id,
-    require_hub_login,
     stage_hub_folder,
     upload_hub_folder,
 )
-from transformer_smasher.internal.models import model_ids, require_model
+from transformer_smasher.internal.models import get_model, model_ids
 
 
 def parse_args() -> argparse.Namespace:
@@ -34,9 +34,9 @@ def main() -> None:
     args = parse_args()
 
     try:
-        model = require_model(args.model)
+        model = get_model(args.model)
         repo_id = get_repo_id(args.repo_id)
-        require_hub_login()
+        check_hub_login()
         with tempfile.TemporaryDirectory() as tmp:
             stage = stage_hub_folder(Path(tmp) / "hub", model)
             url = upload_hub_folder(stage, repo_id, model)

@@ -28,7 +28,7 @@ def get_repo_id(repo_id: str) -> str:
     return cleaned
 
 
-def require_hub_login() -> None:
+def check_hub_login() -> None:
     """Raise if this machine has no Hugging Face token."""
     if get_token() is None:
         raise RuntimeError(

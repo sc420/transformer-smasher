@@ -1,4 +1,4 @@
-"""Built-in models for download, export, smash, and Hub upload."""
+"""Built-in models for patch, smash, and Hub upload."""
 
 from dataclasses import dataclass
 from typing import Final, Literal
@@ -66,10 +66,9 @@ MODELS: Final[tuple[ModelSpec, ...]] = (
     QWEN_15B,
     QWEN_3B,
 )
-DEFAULT_MODEL: Final[ModelSpec] = LLAMA_1B
 
 
-def require_model(name: str) -> ModelSpec:
+def get_model(name: str) -> ModelSpec:
     """Return the built-in model for an id or folder name."""
     cleaned = name.strip()
     for model in MODELS:

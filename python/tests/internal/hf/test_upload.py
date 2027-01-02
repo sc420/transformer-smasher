@@ -11,9 +11,9 @@ from transformer_smasher.internal.hf.license.write import (
     llama32_license_text,
 )
 from transformer_smasher.internal.hf.upload import (
+    check_hub_login,
     check_patched_files,
     get_repo_id,
-    require_hub_login,
     stage_hub_folder,
     upload_hub_folder,
 )
@@ -59,19 +59,19 @@ def test_get_repo_id_extra_slash_raises() -> None:
         get_repo_id("sc420/extra/name")
 
 
-def test_require_hub_login_missing_token_raises() -> None:
+def test_check_hub_login_missing_token_raises() -> None:
     with (
         patch("transformer_smasher.internal.hf.upload.get_token", return_value=None),
         pytest.raises(RuntimeError, match="hf auth login"),
     ):
-        require_hub_login()
+        check_hub_login()
 
 
-def test_require_hub_login_present_token_passes() -> None:
+def test_check_hub_login_present_token_passes() -> None:
     with patch(
         "transformer_smasher.internal.hf.upload.get_token", return_value="hf_test"
     ):
-        require_hub_login()
+        check_hub_login()
 
 
 def test_check_patched_files_missing_onnx_raises(tmp_path: Path) -> None:
@@ -165,7 +165,7 @@ def test_main_stages_then_uploads(tmp_path: Path) -> None:
             "transformer_smasher.upload_to_hf.get_repo_id",
             return_value="sc420/repo",
         ),
-        patch("transformer_smasher.upload_to_hf.require_hub_login"),
+        patch("transformer_smasher.upload_to_hf.check_hub_login"),
         patch(
             "transformer_smasher.upload_to_hf.stage_hub_folder", return_value=staged
         ) as stage,
@@ -184,7 +184,7 @@ def test_main_missing_login_exits() -> None:
     with (
         patch("sys.argv", ["upload-to-hf", "llama-1b", "sc420/repo"]),
         patch(
-            "transformer_smasher.upload_to_hf.require_hub_login",
+            "transformer_smasher.upload_to_hf.check_hub_login",
             side_effect=RuntimeError("No Hugging Face token found."),
         ),
         pytest.raises(SystemExit, match="No Hugging Face token found."),
