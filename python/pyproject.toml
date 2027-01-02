@@ -50,3 +50,7 @@ src = ["src"]
 
 [tool.mypy]
 strict = true
+
+[tool.pytest.ini_options]
+# Allow same test filenames
+addopts = ["--import-mode=importlib"]

@@ -5,8 +5,8 @@ import tempfile
 from pathlib import Path
 
 from transformer_smasher.internal.hub_upload import (
+    get_repo_id,
     require_hub_login,
-    require_repo_id,
     stage_hub_folder,
     upload_hub_folder,
 )
@@ -35,7 +35,7 @@ def main() -> None:
 
     try:
         model = require_model(args.model)
-        repo_id = require_repo_id(args.repo_id)
+        repo_id = get_repo_id(args.repo_id)
         require_hub_login()
         with tempfile.TemporaryDirectory() as tmp:
             stage = stage_hub_folder(Path(tmp) / "hub", model)
