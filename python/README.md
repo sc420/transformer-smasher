@@ -16,16 +16,14 @@
 
 ## Run
 
-| Step | Command                                   | Does                                                      | Reads / writes                                               |
-| :--- | :---------------------------------------- | :-------------------------------------------------------- | :----------------------------------------------------------- |
-| 1    | `uv run patch`                            | Build 4-bit WebGPU ONNX and add packed smash feeds        | writes `models/`                                             |
-| 2    | `uv run print-smash`                      | Print healthy ONNX answers, then mute layer 0 and reprint | reads `models/`                                              |
-| 3    | `uv run copy-to-web`                      | Copy patched models for local web                         | reads `models/patched/`, writes `web/public/models/`         |
-| 4    | `uv run upload-to-hf llama-1b owner/repo` | Upload one patched model to a Hub repo                    | reads `models/patched/`, writes that Hugging Face model repo |
+| Step | Command                                   | Does                                                             | Reads / writes                                               |
+| :--- | :---------------------------------------- | :--------------------------------------------------------------- | :----------------------------------------------------------- |
+| 1    | `uv run patch`                            | Patch the ONNX files from baseline models                        | writes `models/`                                             |
+| 2    | `uv run print-smash`                      | Print healthy/smashed answers to validate the patched ONNX files | reads `models/`                                              |
+| 3    | `uv run copy-to-web`                      | Copy patched ONNX files for local web dev                        | reads `models/patched/`, writes `web/public/models/`         |
+| 4    | `uv run upload-to-hf llama-1b owner/repo` | Upload one patched ONNX model to a Hub repo                      | reads `models/patched/`, writes that Hugging Face model repo |
 
 ## Hub upload
-
-Patch first, then upload.
 
 ```text
 uv run hf auth login
