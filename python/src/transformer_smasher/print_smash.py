@@ -6,19 +6,19 @@ from typing import Final
 from transformer_smasher.internal.constants import SMASH_LAYER
 from transformer_smasher.internal.load import load_tokenizer
 from transformer_smasher.internal.models import MODELS, ModelSpec
-from transformer_smasher.internal.onnx_decode import (
+from transformer_smasher.internal.onnx.decode import (
     greedy_onnx_answer,
     load_patched_session,
     read_eos_ids,
     session_num_layers,
     smash_numpy_dtype,
 )
-from transformer_smasher.internal.paths import base_dir, patched_onnx_dir
-from transformer_smasher.internal.prompts import BASELINE_PROMPTS, SMASH_PROMPT
-from transformer_smasher.internal.smash_feeds import (
+from transformer_smasher.internal.onnx.feeds import (
     healthy_smash_feeds,
     mute_attn_layer,
 )
+from transformer_smasher.internal.paths import base_dir, patched_onnx_dir
+from transformer_smasher.internal.prompts import BASELINE_PROMPTS, SMASH_PROMPT
 
 _BANNER: Final[str] = "=" * 72
 _RULE: Final[str] = "-" * 72

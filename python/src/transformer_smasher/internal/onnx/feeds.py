@@ -5,7 +5,7 @@ from typing import Final
 import numpy as np
 import numpy.typing as npt
 
-from transformer_smasher.internal.onnx_patch import (
+from transformer_smasher.internal.onnx.patch import (
     EMBED_SCALE_INPUT,
     FINAL_NORM_INPUT,
     PACKED_SMASH_INPUTS,

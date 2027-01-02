@@ -7,11 +7,14 @@ import numpy as np
 import pytest
 import torch
 
-from transformer_smasher.internal.onnx_decode import (
+from transformer_smasher.internal.load import load_tokenizer
+from transformer_smasher.internal.models import LLAMA_1B
+from transformer_smasher.internal.onnx.decode import (
     _argmax_last,
     _empty_past,
     _kv_layout,
     _present_to_past,
+    encode_prompt,
     greedy_onnx_answer,
     load_patched_session,
     read_eos_ids,
@@ -19,11 +22,12 @@ from transformer_smasher.internal.onnx_decode import (
     session_num_layers,
     smash_numpy_dtype,
 )
-from transformer_smasher.internal.onnx_patch import PACKED_SMASH_INPUTS
-from transformer_smasher.internal.smash_feeds import (
+from transformer_smasher.internal.onnx.feeds import (
     healthy_smash_feeds,
     mute_attn_layer,
 )
+from transformer_smasher.internal.onnx.patch import PACKED_SMASH_INPUTS
+from transformer_smasher.internal.paths import base_dir
 
 NUM_LAYERS = 16
 NUM_KV_HEADS = 8
@@ -99,10 +103,28 @@ def test_load_patched_session_reads_existing_files(
     (tmp_path / "model.onnx.data").write_bytes(b"data")
     fake = object()
     monkeypatch.setattr(
-        "transformer_smasher.internal.onnx_decode.ort.InferenceSession",
+        "transformer_smasher.internal.onnx.decode.ort.InferenceSession",
         lambda _path, providers: fake,
     )
     assert load_patched_session(tmp_path) is fake
+
+
+def test_encode_prompt_uses_instruct_markers() -> None:
+    tokenizer = load_tokenizer(base_dir(LLAMA_1B), LLAMA_1B.weights)
+    encoded = encode_prompt(tokenizer, "What does 1 + 1 equal?")
+    ids = encoded["input_ids"][0].tolist()
+    text = tokenizer.decode(ids, skip_special_tokens=False)
+    assert isinstance(text, str)
+    assert "<|start_header_id|>user<|end_header_id|>" in text
+    assert "What does 1 + 1 equal?" in text
+    assert text.endswith("<|start_header_id|>assistant<|end_header_id|>\n\n")
+
+
+def test_encode_prompt_bad_return_raises() -> None:
+    tokenizer = MagicMock()
+    tokenizer.apply_chat_template.return_value = [1, 2, 3]
+    with pytest.raises(TypeError):
+        encode_prompt(tokenizer, "hi")
 
 
 def test_kv_layout_reads_layer_count_and_heads() -> None:
@@ -174,7 +196,7 @@ def test_greedy_onnx_answer_stops_on_eos_and_feeds_scale(
 ) -> None:
     ids = torch.tensor([[1, 2]], dtype=torch.long)
     monkeypatch.setattr(
-        "transformer_smasher.internal.onnx_decode.encode_prompt",
+        "transformer_smasher.internal.onnx.decode.encode_prompt",
         lambda _tokenizer, _prompt: {"input_ids": ids},
     )
     tokenizer = MagicMock()
@@ -209,7 +231,7 @@ def test_greedy_onnx_answer_stops_at_max_new_tokens(
 ) -> None:
     ids = torch.tensor([[1, 2]], dtype=torch.long)
     monkeypatch.setattr(
-        "transformer_smasher.internal.onnx_decode.encode_prompt",
+        "transformer_smasher.internal.onnx.decode.encode_prompt",
         lambda _tokenizer, _prompt: {"input_ids": ids},
     )
     tokenizer = MagicMock()

@@ -1,8 +1,9 @@
 """Copy the patched browser models into web/public."""
 
 import argparse
+import shutil
+from pathlib import Path
 
-from transformer_smasher.internal.copy_web import copy_to_web
 from transformer_smasher.internal.models import MODELS, ModelSpec
 from transformer_smasher.internal.paths import patched_dir, web_model_dir
 
@@ -24,6 +25,15 @@ def copy_model(model: ModelSpec) -> None:
         )
     copy_to_web(src, web_model_dir(model))
     print(f"Copied patched model to {web_model_dir(model)}")
+
+
+def copy_to_web(src: Path, dst: Path) -> Path:
+    """Replace dst with a copy of src so Vite can serve the patched model."""
+    if dst.exists():
+        shutil.rmtree(dst)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(src, dst)
+    return dst
 
 
 def main() -> None:

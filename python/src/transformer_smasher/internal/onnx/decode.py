@@ -12,8 +12,8 @@ import torch
 from transformers import PreTrainedTokenizerBase
 
 from transformer_smasher.internal.constants import MAX_NEW_TOKENS
-from transformer_smasher.internal.onnx_patch import PACKED_SMASH_INPUTS
-from transformer_smasher.internal.smash_feeds import healthy_smash_feeds
+from transformer_smasher.internal.onnx.feeds import healthy_smash_feeds
+from transformer_smasher.internal.onnx.patch import PACKED_SMASH_INPUTS
 
 PastCache = dict[str, npt.NDArray[np.float32]]
 

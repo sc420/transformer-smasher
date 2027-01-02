@@ -8,7 +8,7 @@ import onnx
 import pytest
 from onnx import TensorProto, helper
 
-from transformer_smasher.internal.onnx_patch import (
+from transformer_smasher.internal.onnx.patch import (
     EMBED_SCALE_INPUT,
     FINAL_NORM_INPUT,
     PACKED_SMASH_INPUTS,

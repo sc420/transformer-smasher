@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from transformer_smasher.internal.smash_feeds import (
+from transformer_smasher.internal.onnx.feeds import (
     healthy_smash_feeds,
     mute_attn_layer,
 )
