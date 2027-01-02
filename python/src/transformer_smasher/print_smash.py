@@ -49,13 +49,25 @@ def print_model_smash(model: ModelSpec) -> bool:
 
     _print_banner(f"{model.display_name}: Healthy")
     for prompt in BASELINE_PROMPTS:
-        text = greedy_onnx_answer(session, tokenizer, prompt, eos_ids, healthy_feeds)
+        text = greedy_onnx_answer(
+            session,
+            tokenizer,
+            prompt,
+            eos_ids,
+            healthy_feeds,
+            config_dir=weights,
+        )
         healthy_answers[prompt] = text
         _print_answer(prompt=prompt, answer=text)
 
     healthy = healthy_answers[SMASH_PROMPT]
     smashed = greedy_onnx_answer(
-        session, tokenizer, SMASH_PROMPT, eos_ids, smashed_feeds
+        session,
+        tokenizer,
+        SMASH_PROMPT,
+        eos_ids,
+        smashed_feeds,
+        config_dir=weights,
     )
     _print_banner(f"{model.display_name}: Smash layer {SMASH_LAYER} attn_scale=0")
     _print_answer(prompt=SMASH_PROMPT, answer=smashed)

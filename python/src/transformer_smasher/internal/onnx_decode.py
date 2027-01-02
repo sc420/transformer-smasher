@@ -68,11 +68,15 @@ def greedy_onnx_answer(
     eos_ids: frozenset[int],
     smash_feeds: Mapping[str, Any] | None = None,
     max_new_tokens: int = MAX_NEW_TOKENS,
+    config_dir: Path | None = None,
 ) -> str:
     """Generate a greedy answer from the patched ONNX and return only the new text."""
     encoded = encode_prompt(tokenizer, prompt)
     ids = encoded["input_ids"].detach().cpu().numpy().astype(np.int64)
-    num_layers, num_kv_heads, head_dim = _kv_layout(session)
+    fallback_head_dim = None if config_dir is None else read_head_dim(config_dir)
+    num_layers, num_kv_heads, head_dim = _kv_layout(
+        session, fallback_head_dim=fallback_head_dim
+    )
     packed = (
         dict(smash_feeds)
         if smash_feeds is not None
@@ -105,8 +109,25 @@ def greedy_onnx_answer(
 
 def session_num_layers(session: OnnxSession) -> int:
     """Return the KV-cache layer count from the session inputs."""
-    num_layers, _heads, _head_dim = _kv_layout(session)
-    return num_layers
+    return len(_past_keys(session))
+
+
+def read_head_dim(model_dir: Path) -> int:
+    """Return head dim from config.json, or hidden_size divided by head count."""
+    path = model_dir / "config.json"
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise TypeError("config.json must be a JSON object.")
+    value = payload.get("head_dim")
+    if isinstance(value, int):
+        return value
+    hidden = payload.get("hidden_size")
+    heads = payload.get("num_attention_heads")
+    if not isinstance(hidden, int) or not isinstance(heads, int) or heads == 0:
+        raise ValueError("config.json is missing head_dim.")
+    if hidden % heads != 0:
+        raise ValueError("hidden_size must divide by num_attention_heads.")
+    return hidden // heads
 
 
 def read_eos_ids(model_dir: Path) -> frozenset[int]:
@@ -142,7 +163,7 @@ def _smash_numpy_dtype(session: OnnxSession) -> npt.DTypeLike:
     raise RuntimeError("ONNX is missing attn_scale.")
 
 
-def _kv_layout(session: OnnxSession) -> tuple[int, int, int]:
+def _past_keys(session: OnnxSession) -> list[Any]:
     keys = [
         item
         for item in session.get_inputs()
@@ -150,11 +171,24 @@ def _kv_layout(session: OnnxSession) -> tuple[int, int, int]:
     ]
     if not keys:
         raise RuntimeError("ONNX is missing past_key_values inputs.")
+    return keys
+
+
+def _kv_layout(
+    session: OnnxSession, *, fallback_head_dim: int | None = None
+) -> tuple[int, int, int]:
+    keys = _past_keys(session)
     heads = keys[0].shape[1]
-    head_dim = keys[0].shape[3]
-    if not isinstance(heads, int) or not isinstance(head_dim, int):
+    raw_head_dim = keys[0].shape[3]
+    if not isinstance(heads, int):
         raise TypeError("ONNX past_key_values heads are not a fixed size.")
-    return len(keys), heads, head_dim
+    if isinstance(raw_head_dim, int):
+        return len(keys), heads, raw_head_dim
+    if fallback_head_dim is None:
+        raise TypeError(
+            "ONNX past_key_values head dim is symbolic. Read head_dim from config.json."
+        )
+    return len(keys), heads, fallback_head_dim
 
 
 def _empty_past(num_layers: int, num_kv_heads: int, head_dim: int) -> PastCache:

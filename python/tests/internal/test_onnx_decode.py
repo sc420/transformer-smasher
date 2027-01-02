@@ -15,6 +15,7 @@ from transformer_smasher.internal.onnx_decode import (
     greedy_onnx_answer,
     load_patched_session,
     read_eos_ids,
+    read_head_dim,
     session_num_layers,
     smash_numpy_dtype,
 )
@@ -56,7 +57,7 @@ class _Session:
             _Value("final_norm"),
         ]
         for layer in range(NUM_LAYERS):
-            shape = [1, NUM_KV_HEADS, "past_sequence_length", HEAD_DIM]
+            shape = [1, NUM_KV_HEADS, "past_sequence_length", "kv_cache_dim"]
             values.append(_Value(f"past_key_values.{layer}.key", shape))
             values.append(_Value(f"past_key_values.{layer}.value", shape))
         return values
@@ -105,7 +106,11 @@ def test_load_patched_session_reads_existing_files(
 
 
 def test_kv_layout_reads_layer_count_and_heads() -> None:
-    assert _kv_layout(_Session([])) == (NUM_LAYERS, NUM_KV_HEADS, HEAD_DIM)
+    assert _kv_layout(_Session([]), fallback_head_dim=HEAD_DIM) == (
+        NUM_LAYERS,
+        NUM_KV_HEADS,
+        HEAD_DIM,
+    )
     assert session_num_layers(_Session([])) == NUM_LAYERS
     assert smash_numpy_dtype(_Session([])) == np.float32
 
@@ -124,6 +129,19 @@ def test_kv_layout_dynamic_heads_raises() -> None:
     ]
     with pytest.raises(TypeError, match="fixed size"):
         _kv_layout(session)
+
+
+def test_kv_layout_symbolic_head_dim_without_fallback_raises() -> None:
+    with pytest.raises(TypeError, match="symbolic"):
+        _kv_layout(_Session([]))
+
+
+def test_kv_layout_fixed_head_dim_ignores_fallback() -> None:
+    session = MagicMock()
+    session.get_inputs.return_value = [
+        _Value("past_key_values.0.key", [1, NUM_KV_HEADS, 0, HEAD_DIM])
+    ]
+    assert _kv_layout(session, fallback_head_dim=32) == (1, NUM_KV_HEADS, HEAD_DIM)
 
 
 def test_empty_past_starts_with_zero_length() -> None:
@@ -152,7 +170,7 @@ def test_argmax_last_picks_top_logit() -> None:
 
 
 def test_greedy_onnx_answer_stops_on_eos_and_feeds_scale(
-    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     ids = torch.tensor([[1, 2]], dtype=torch.long)
     monkeypatch.setattr(
@@ -162,10 +180,17 @@ def test_greedy_onnx_answer_stops_on_eos_and_feeds_scale(
     tokenizer = MagicMock()
     tokenizer.decode.return_value = " purple"
     session = _Session([3, 128009])
+    _write_head_dim_config(tmp_path)
 
     feeds = mute_attn_layer(healthy_smash_feeds(NUM_LAYERS), 0)
     text = greedy_onnx_answer(
-        session, tokenizer, "hi", EOS_IDS, feeds, max_new_tokens=4
+        session,
+        tokenizer,
+        "hi",
+        EOS_IDS,
+        feeds,
+        max_new_tokens=4,
+        config_dir=tmp_path,
     )
 
     assert text == "purple"
@@ -180,7 +205,7 @@ def test_greedy_onnx_answer_stops_on_eos_and_feeds_scale(
 
 
 def test_greedy_onnx_answer_stops_at_max_new_tokens(
-    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     ids = torch.tensor([[1, 2]], dtype=torch.long)
     monkeypatch.setattr(
@@ -190,12 +215,54 @@ def test_greedy_onnx_answer_stops_at_max_new_tokens(
     tokenizer = MagicMock()
     tokenizer.decode.return_value = "ab"
     session = _Session([3, 4, 5])
+    _write_head_dim_config(tmp_path)
 
-    text = greedy_onnx_answer(session, tokenizer, "hi", EOS_IDS, max_new_tokens=2)
+    text = greedy_onnx_answer(
+        session,
+        tokenizer,
+        "hi",
+        EOS_IDS,
+        max_new_tokens=2,
+        config_dir=tmp_path,
+    )
 
     assert text == "ab"
     assert len(session.feeds) == 2
     tokenizer.decode.assert_called_once_with([3, 4], skip_special_tokens=True)
+
+
+def test_read_head_dim_explicit_value_returns_it(tmp_path: Path) -> None:
+    (tmp_path / "config.json").write_text('{"head_dim": 64}', encoding="utf-8")
+    assert read_head_dim(tmp_path) == 64
+
+
+def test_read_head_dim_missing_field_divides_hidden_size(tmp_path: Path) -> None:
+    (tmp_path / "config.json").write_text(
+        '{"hidden_size": 960, "num_attention_heads": 15}',
+        encoding="utf-8",
+    )
+    assert read_head_dim(tmp_path) == 64
+
+
+def test_read_head_dim_missing_fields_raises(tmp_path: Path) -> None:
+    (tmp_path / "config.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(ValueError, match="head_dim"):
+        read_head_dim(tmp_path)
+
+
+def test_read_head_dim_indivisible_hidden_size_raises(tmp_path: Path) -> None:
+    (tmp_path / "config.json").write_text(
+        '{"hidden_size": 10, "num_attention_heads": 3}',
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="divide"):
+        read_head_dim(tmp_path)
+
+
+def test_read_head_dim_non_object_raises(tmp_path: Path) -> None:
+    (tmp_path / "config.json").write_text("[]", encoding="utf-8")
+    with pytest.raises(TypeError, match="JSON object"):
+        read_head_dim(tmp_path)
 
 
 def test_read_eos_ids_list_returns_ids(tmp_path: Path) -> None:
@@ -221,3 +288,7 @@ def test_read_eos_ids_missing_key_raises(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="eos_token_id"):
         read_eos_ids(tmp_path)
+
+
+def _write_head_dim_config(folder: Path) -> None:
+    (folder / "config.json").write_text('{"head_dim": 64}', encoding="utf-8")
